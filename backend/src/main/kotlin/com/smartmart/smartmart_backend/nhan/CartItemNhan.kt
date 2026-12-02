@@ -1,0 +1,23 @@
+
+package com.smartmart.smartmart_backend.nhan
+
+import jakarta.persistence.*
+
+@Entity
+@Table(name = "CartItems")
+data class CartItemNhan(
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "CartItemID")
+    var maChiTietGioHang: Long? = null,
+
+    @Column(name = "CartID", nullable = false)
+    var maGioHang: Long = 0,
+
+    @Column(name = "ProductID", nullable = false)
+    var maSanPham: Long = 0,
+
+    @Column(name = "Quantity", nullable = false)
+    var soLuong: Int = 1
+)
