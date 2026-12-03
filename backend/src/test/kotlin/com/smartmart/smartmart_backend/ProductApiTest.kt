@@ -27,6 +27,8 @@ import kotlin.test.assertTrue
  */
 @WebMvcTest(controllers = [ProductController::class, HealthController::class])
 @TestPropertySource(properties = ["DB_USERNAME=test", "DB_PASSWORD=test"])
+@org.springframework.context.annotation.Import(com.smartmart.smartmart_backend.Service.ProductService::class)
+@org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc(addFilters = false)
 class ProductApiTest {
 
     @Autowired
@@ -37,6 +39,9 @@ class ProductApiTest {
 
     @MockitoBean
     lateinit var jwtTokenProvider: com.smartmart.smartmart_backend.Config.JwtTokenProvider
+
+    @MockitoBean
+    lateinit var jwtAuthenticationFilter: com.smartmart.smartmart_backend.Config.JwtAuthenticationFilter
 
     private fun sampleRow(id: Long, name: String, price: String) = mapOf<String, Any>(
         "productId" to id,
