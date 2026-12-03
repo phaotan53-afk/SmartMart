@@ -29,7 +29,8 @@ private val TextGray = Color(0xFF6B7280)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CustomerProductScreen(
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    onAccountClick: () -> Unit
 ) {
     var products by remember {
         mutableStateOf<List<Product>>(emptyList())
@@ -105,7 +106,8 @@ fun CustomerProductScreen(
             productId = selectedProductId!!,
             onBackClick = {
                 selectedProductId = null
-            }
+            },
+            onAccountClick = onAccountClick
         )
         return
     }
@@ -113,7 +115,9 @@ fun CustomerProductScreen(
     Scaffold(
         containerColor = ScreenBackground,
         bottomBar = {
-            CustomerBottomBar()
+            CustomerBottomBar(
+                onAccountClick = onAccountClick
+            )
         },
         topBar = {
             TopAppBar(
@@ -212,8 +216,7 @@ fun CustomerProductScreen(
             // SWA-17: Bộ lọc giá
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement =
-                    Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
 
                 OutlinedTextField(
@@ -272,8 +275,7 @@ fun CustomerProductScreen(
             // SWA-17: Nút tìm kiếm và xóa lọc
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement =
-                    Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
 
                 Button(
@@ -374,10 +376,8 @@ fun CustomerProductScreen(
                 errorMessage != null -> {
                     Column(
                         modifier = Modifier.fillMaxSize(),
-                        horizontalAlignment =
-                            Alignment.CenterHorizontally,
-                        verticalArrangement =
-                            Arrangement.Center
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
                     ) {
                         Text(
                             text = "Không thể tải sản phẩm",
@@ -435,8 +435,7 @@ fun CustomerProductScreen(
 
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        verticalArrangement =
-                            Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                         contentPadding = PaddingValues(
                             bottom = 24.dp
                         )

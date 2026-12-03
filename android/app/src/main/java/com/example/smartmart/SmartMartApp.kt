@@ -1,7 +1,21 @@
-
 package com.example.smartmart
 
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import com.example.smartmart.core.local.TokenManager
+import com.example.smartmart.core.network.RetrofitClient
+import com.example.smartmart.core.state.UiState
+import com.example.smartmart.feature.auth.data.AuthApiService
+import com.example.smartmart.feature.auth.data.AuthRepository
+import com.example.smartmart.feature.auth.ui.AuthViewModel
+import com.example.smartmart.feature.profile.data.UserApiService
+import com.example.smartmart.feature.profile.data.UserRepository
+import com.example.smartmart.feature.profile.ui.ProfileScreen
+import com.example.smartmart.feature.profile.ui.ProfileViewModel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,6 +32,8 @@ import androidx.compose.ui.unit.sp
 
 import com.example.smartmart.ui.customer.CustomerProductScreen
 import com.example.smartmart.ui.warehouse.WarehouseProductScreen
+import com.example.smartmart.feature.auth.ui.LoginScreen
+import com.example.smartmart.feature.auth.ui.RegisterScreen
 
 private val SmartGreen = Color(0xFF16A34A)
 private val Background = Color(0xFFF8FAF9)
@@ -25,52 +41,172 @@ private val Border = Color(0xFFE5E7EB)
 private val DarkText = Color(0xFF111827)
 private val GrayText = Color(0xFF64748B)
 
-// Chỉ dùng cho demo giao diện.
-// Không phải phân quyền người dùng thật.
-private enum class DemoRole {
+private enum class AppScreen {
+    ROLE_SELECTION,
     CUSTOMER,
-    WAREHOUSE
+    WAREHOUSE,
+    LOGIN,
+    REGISTER,
+    PROFILE
 }
 
 @Composable
 fun SmartMartApp() {
+    val activity = LocalActivity.current as ComponentActivity
+    val context = activity.applicationContext
+    val tokenManager = remember(context) { TokenManager(context) }
+    val retrofit = remember(context) { RetrofitClient.create(context) }
 
-    var selectedRole by remember {
-        mutableStateOf<DemoRole?>(null)
+    val authViewModel = remember(activity) {
+        val factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                return AuthViewModel(
+                    AuthRepository(retrofit.create(AuthApiService::class.java)),
+                    tokenManager
+                ) as T
+            }
+        }
+        ViewModelProvider(activity, factory)[AuthViewModel::class.java]
+    }
+    val profileViewModel = remember(activity) {
+        val factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                return ProfileViewModel(
+                    UserRepository(retrofit.create(UserApiService::class.java))
+                ) as T
+            }
+        }
+        ViewModelProvider(activity, factory)[ProfileViewModel::class.java]
     }
 
-    // Khi đang xem một vai trò, nhấn Back
-    // để quay lại màn hình chọn vai trò.
-    BackHandler(enabled = selectedRole != null) {
-        selectedRole = null
+    val loginState by authViewModel.loginState.collectAsState()
+    val registerState by authViewModel.registerState.collectAsState()
+    val logoutState by authViewModel.logoutState.collectAsState()
+    val profileState by profileViewModel.profileState.collectAsState()
+    val token by tokenManager.token.collectAsState(initial = null)
+
+    var currentScreen by rememberSaveable {
+        mutableStateOf(AppScreen.ROLE_SELECTION)
+    }
+    val isBusy = loginState is UiState.Loading ||
+            registerState is UiState.Loading || logoutState is UiState.Loading
+
+    // Đăng nhập thành công: Token đã được lưu trong ViewModel.
+    LaunchedEffect(loginState) {
+        if (loginState is UiState.Success && currentScreen == AppScreen.LOGIN) {
+            authViewModel.resetLoginState()
+            currentScreen = AppScreen.PROFILE
+        }
     }
 
-    when (selectedRole) {
-        DemoRole.CUSTOMER -> {
-            CustomerProductScreen(
-                onBackClick = {
-                    selectedRole = null
-                }
-            )
+    // Đăng xuất thành công: Token đã được xóa trong ViewModel.
+    LaunchedEffect(logoutState) {
+        if (logoutState is UiState.Success) {
+            authViewModel.resetLogoutState()
+            authViewModel.resetLoginState()
+            authViewModel.resetRegisterState()
+            profileViewModel.resetProfileState()
+            currentScreen = AppScreen.LOGIN
         }
+    }
 
-        DemoRole.WAREHOUSE -> {
-            WarehouseProductScreen(
-                onBackClick = {
-                    selectedRole = null
+    BackHandler(enabled = currentScreen != AppScreen.ROLE_SELECTION) {
+        if (!isBusy) {
+            currentScreen = when (currentScreen) {
+                AppScreen.REGISTER -> {
+                    authViewModel.resetRegisterState()
+                    AppScreen.LOGIN
                 }
-            )
+                AppScreen.LOGIN, AppScreen.PROFILE -> AppScreen.CUSTOMER
+                AppScreen.CUSTOMER, AppScreen.WAREHOUSE -> AppScreen.ROLE_SELECTION
+                AppScreen.ROLE_SELECTION -> AppScreen.ROLE_SELECTION
+            }
         }
+    }
 
-        null -> {
-            RoleSelectionScreen(
-                onCustomerClick = {
-                    selectedRole = DemoRole.CUSTOMER
-                },
-                onWarehouseClick = {
-                    selectedRole = DemoRole.WAREHOUSE
+    when (currentScreen) {
+        AppScreen.ROLE_SELECTION -> RoleSelectionScreen(
+            onCustomerClick = { currentScreen = AppScreen.CUSTOMER },
+            onWarehouseClick = { currentScreen = AppScreen.WAREHOUSE }
+        )
+        AppScreen.CUSTOMER -> CustomerProductScreen(
+            onBackClick = { currentScreen = AppScreen.ROLE_SELECTION },
+            onAccountClick = {
+                authViewModel.resetLoginState()
+                authViewModel.resetRegisterState()
+                currentScreen = if (token.isNullOrBlank()) {
+                    AppScreen.LOGIN
+                } else {
+                    AppScreen.PROFILE
+                }
+            }
+        )
+        AppScreen.WAREHOUSE -> WarehouseProductScreen(
+            onBackClick = { currentScreen = AppScreen.ROLE_SELECTION }
+        )
+        AppScreen.LOGIN -> LoginScreen(
+            loginState = loginState,
+            onLogin = { email, password ->
+                if (!isBusy) authViewModel.login(email, password)
+            },
+            onNavigateToRegister = {
+                if (!isBusy) {
+                    authViewModel.resetLoginState()
+                    authViewModel.resetRegisterState()
+                    currentScreen = AppScreen.REGISTER
+                }
+            }
+        )
+        AppScreen.REGISTER -> RegisterScreen(
+            registerState = registerState,
+            onRegister = { name, email, phone, password ->
+                if (!isBusy) authViewModel.register(name, email, phone, password)
+            },
+            onNavigateToLogin = {
+                if (!isBusy) {
+                    authViewModel.resetRegisterState()
+                    authViewModel.resetLoginState()
+                    currentScreen = AppScreen.LOGIN
+                }
+            }
+        )
+        AppScreen.PROFILE -> ProfileScreen(
+            profileState = profileState,
+            onLoadProfile = { profileViewModel.loadProfile() },
+            onLogout = {
+                if (authViewModel.logoutState.value !is UiState.Loading) {
+                    authViewModel.logout()
+                }
+            }
+        )
+    }
+
+    // Hiển thị trạng thái đăng xuất, không cần đổi chữ ký ProfileScreen.
+    if (currentScreen == AppScreen.PROFILE) {
+        when (val state = logoutState) {
+            UiState.Loading -> AlertDialog(
+                onDismissRequest = {},
+                properties = androidx.compose.ui.window.DialogProperties(
+                    dismissOnBackPress = false,
+                    dismissOnClickOutside = false
+                ),
+                title = { Text("Đang đăng xuất") },
+                text = { CircularProgressIndicator() },
+                confirmButton = {}
+            )
+            is UiState.Error -> AlertDialog(
+                onDismissRequest = { authViewModel.resetLogoutState() },
+                title = { Text("Đăng xuất thất bại") },
+                text = { Text(state.message) },
+                confirmButton = {
+                    TextButton(onClick = { authViewModel.resetLogoutState() }) {
+                        Text("Đóng")
+                    }
                 }
             )
+            else -> Unit
         }
     }
 }

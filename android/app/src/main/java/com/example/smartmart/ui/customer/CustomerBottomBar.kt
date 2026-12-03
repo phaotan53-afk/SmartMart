@@ -15,8 +15,9 @@ private val SmartGreen = Color(0xFF16A34A)
 private val Gray = Color(0xFF94A3B8)
 
 @Composable
-fun CustomerBottomBar() {
-
+fun CustomerBottomBar(
+    onAccountClick: () -> Unit
+) {
     val tabs = listOf(
         "⌂" to "Sản phẩm",
         "▦" to "Danh mục",
@@ -32,7 +33,9 @@ fun CustomerBottomBar() {
             NavigationBarItem(
                 selected = index == 0,
                 onClick = {
-                    // Chưa điều hướng sang màn hình khác
+                    if (index == 3) {
+                        onAccountClick()
+                    }
                 },
                 icon = {
                     Text(
