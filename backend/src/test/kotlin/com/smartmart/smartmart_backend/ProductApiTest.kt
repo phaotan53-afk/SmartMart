@@ -25,15 +25,18 @@ import kotlin.test.assertTrue
  * Nếu build báo không tìm thấy import (Spring Boot 4 đổi tên package),
  * dùng Alt+Enter trong IntelliJ để sửa import @WebMvcTest / @MockitoBean.
  */
-@WebMvcTest
+@WebMvcTest(controllers = [ProductController::class, HealthController::class])
 @TestPropertySource(properties = ["DB_USERNAME=test", "DB_PASSWORD=test"])
-class ProductControllerTest {
+class ProductApiTest {
 
     @Autowired
     lateinit var mockMvc: MockMvc
 
     @MockitoBean
     lateinit var jdbcTemplate: JdbcTemplate
+
+    @MockitoBean
+    lateinit var jwtTokenProvider: com.smartmart.smartmart_backend.Config.JwtTokenProvider
 
     private fun sampleRow(id: Long, name: String, price: String) = mapOf<String, Any>(
         "productId" to id,
