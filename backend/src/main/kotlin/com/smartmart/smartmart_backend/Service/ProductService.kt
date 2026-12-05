@@ -1,38 +1,33 @@
 package com.smartmart.smartmart_backend.Service
 
+import com.smartmart.smartmart_backend.Entity.Product
+import com.smartmart.smartmart_backend.Repository.ProductRepository
+import org.springframework.data.domain.PageRequest
 import org.springframework.http.ResponseEntity
-import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Service
 
 @Service
 class ProductService(
-    private val jdbcTemplate: JdbcTemplate
+    private val productRepository: ProductRepository
 ) {
 
-    private val productColumns = """
-        ProductID AS productId,
-        CategoryID AS categoryId,
-        SKU AS sku,
-        ProductName AS productName,
-        Description AS description,
-        Unit AS unit,
-        Price AS price,
-        IsActive AS isActive
-    """.trimIndent()
-
-    // SWA-35: Danh sách sản phẩm (Chỉ lấy sản phẩm đang kinh doanh IsActive = 1)
-    fun getAllProducts(): List<Map<String, Any?>> {
-        val sql = """
-            SELECT $productColumns
-            FROM dbo.Products
-            WHERE IsActive = 1
-            ORDER BY ProductID
-        """.trimIndent()
-
-        return jdbcTemplate.queryForList(sql)
+    private fun productToMap(p: Product): Map<String, Any?> {
+        return mapOf(
+            "productId" to p.productId,
+            "categoryId" to p.categoryId,
+            "sku" to p.sku,
+            "productName" to p.productName,
+            "description" to p.description,
+            "unit" to p.unit,
+            "price" to p.price,
+            "isActive" to p.isActive
+        )
     }
 
-    // SWA-17: Tìm kiếm, lọc và phân trang (Chỉ lấy sản phẩm đang kinh doanh IsActive = 1)
+    fun getAllProducts(): List<Map<String, Any?>> {
+        return productRepository.findAllActive().map { productToMap(it) }
+    }
+
     fun searchProducts(
         tuKhoa: String?,
         maDanhMuc: Long?,
@@ -62,109 +57,37 @@ class ProductService(
             )
         }
 
-        val conditions = mutableListOf<String>("IsActive = 1")
-        val params = mutableListOf<Any>()
-
-        if (!tuKhoa.isNullOrBlank()) {
-            val escapedKeyword = tuKhoa.trim()
-                .replace("\\", "\\\\")
-                .replace("%", "\\%")
-                .replace("_", "\\_")
-                .replace("[", "\\[")
-
-            conditions.add(
-                "(ProductName LIKE ? ESCAPE '\\' " +
-                        "OR SKU LIKE ? ESCAPE '\\')"
-            )
-
-            val keyword = "%$escapedKeyword%"
-            params.add(keyword)
-            params.add(keyword)
-        }
-
-        if (maDanhMuc != null) {
-            conditions.add("CategoryID = ?")
-            params.add(maDanhMuc)
-        }
-
-        if (giaToiThieu != null) {
-            conditions.add("Price >= ?")
-            params.add(giaToiThieu)
-        }
-
-        if (giaToiDa != null) {
-            conditions.add("Price <= ?")
-            params.add(giaToiDa)
-        }
-
-        val whereClause = "WHERE " + conditions.joinToString(" AND ")
-
-        val countSql = """
-            SELECT COUNT(*)
-            FROM dbo.Products
-            $whereClause
-        """.trimIndent()
-
-        val totalElements = jdbcTemplate.queryForObject(
-            countSql,
-            Long::class.java,
-            *params.toTypedArray()
-        ) ?: 0L
-
-        val offset = trang.toLong() * kichThuoc
-
-        val searchSql = """
-            SELECT $productColumns
-            FROM dbo.Products
-            $whereClause
-            ORDER BY ProductID
-            OFFSET ? ROWS FETCH NEXT ? ROWS ONLY
-        """.trimIndent()
-
-        val queryParams = params.toMutableList()
-        queryParams.add(offset)
-        queryParams.add(kichThuoc)
-
-        val products = jdbcTemplate.queryForList(
-            searchSql,
-            *queryParams.toTypedArray()
+        val tuKhoaClean = tuKhoa?.trim()?.ifEmpty { null }
+        val pageable = PageRequest.of(trang, kichThuoc)
+        val productPage = productRepository.searchAndFilter(
+            tuKhoa = tuKhoaClean,
+            maDanhMuc = maDanhMuc,
+            giaMin = giaToiThieu,
+            giaMax = giaToiDa,
+            pageable = pageable
         )
 
-        val totalPages = if (totalElements == 0L) {
-            0L
-        } else {
-            (totalElements - 1) / kichThuoc + 1
-        }
+        val productsMap = productPage.content.map { productToMap(it) }
 
         val result = mapOf(
-            "content" to products,
-            "totalElements" to totalElements,
-            "totalPages" to totalPages,
+            "content" to productsMap,
+            "totalElements" to productPage.totalElements,
+            "totalPages" to productPage.totalPages,
             "number" to trang,
             "size" to kichThuoc,
-            "numberOfElements" to products.size,
-            "first" to (trang == 0),
-            "last" to (trang.toLong() + 1 >= totalPages),
-            "empty" to products.isEmpty()
+            "numberOfElements" to productsMap.size,
+            "first" to productPage.isFirst,
+            "last" to productPage.isLast,
+            "empty" to productPage.isEmpty
         )
 
         return ResponseEntity.ok(result)
     }
 
-    // SWA-36: Chi tiết sản phẩm
     fun getProductById(id: Long): ResponseEntity<Map<String, Any?>> {
-        val sql = """
-            SELECT $productColumns
-            FROM dbo.Products
-            WHERE ProductID = ?
-        """.trimIndent()
+        val product = productRepository.findByProductIdAndIsActiveTrue(id)
+            ?: return ResponseEntity.notFound().build()
 
-        val products = jdbcTemplate.queryForList(sql, id)
-
-        return if (products.isEmpty()) {
-            ResponseEntity.notFound().build()
-        } else {
-            ResponseEntity.ok(products.first())
-        }
+        return ResponseEntity.ok(productToMap(product))
     }
 }

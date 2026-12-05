@@ -35,6 +35,7 @@ class AuthService(
         require(cleanEmail.matches(EMAIL_REGEX)) { "Địa chỉ email không đúng định dạng" }
         require(cleanPhone.matches(PHONE_REGEX)) { "Số điện thoại phải gồm 10 chữ số và bắt đầu bằng số 0" }
         require(request.password.length >= 6) { "Mật khẩu phải có ít nhất 6 ký tự" }
+        require(request.password == request.confirmPassword) { "Mật khẩu xác nhận không khớp" }
 
         // 2. Kiểm tra trùng lặp tài khoản
         if (userRepository.existsByEmail(cleanEmail)) {

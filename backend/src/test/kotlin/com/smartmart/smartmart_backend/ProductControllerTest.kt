@@ -1,5 +1,6 @@
 package com.smartmart.smartmart_backend
 
+import com.smartmart.smartmart_backend.Controller.ProductController
 import com.smartmart.smartmart_backend.Service.ProductService
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito

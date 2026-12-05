@@ -1,4 +1,4 @@
-package com.smartmart.smartmart_backend
+package com.smartmart.smartmart_backend.Controller
 
 import com.smartmart.smartmart_backend.Service.ProductService
 import org.springframework.http.ResponseEntity
@@ -14,13 +14,11 @@ class ProductController(
     private val productService: ProductService
 ) {
 
-    // SWA-35: Danh sách sản phẩm
     @GetMapping
     fun getAllProducts(): List<Map<String, Any?>> {
         return productService.getAllProducts()
     }
 
-    // SWA-17: Tìm kiếm, lọc và phân trang
     @GetMapping("/search")
     fun searchProducts(
         @RequestParam(required = false) tuKhoa: String?,
@@ -40,7 +38,6 @@ class ProductController(
         )
     }
 
-    // SWA-36: Chi tiết sản phẩm
     @GetMapping("/{id}")
     fun getProductById(
         @PathVariable id: Long

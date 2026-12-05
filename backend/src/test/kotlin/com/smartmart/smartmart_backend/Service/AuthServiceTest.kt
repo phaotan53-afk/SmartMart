@@ -53,7 +53,8 @@ class AuthServiceTest {
             fullName = "Nguyen Van A",
             email = "nguyenvana@gmail.com",
             phone = "0912345678",
-            password = "password123"
+            password = "password123",
+            confirmPassword = "password123"
         )
 
         `when`(userRepository.existsByEmail("nguyenvana@gmail.com")).thenReturn(false)
@@ -70,12 +71,30 @@ class AuthServiceTest {
     }
 
     @Test
+    fun `dang ky that bai khi mat khau xac nhan khong khop`() {
+        val request = RegisterRequest(
+            fullName = "Nguyen Van A",
+            email = "nguyenvana@gmail.com",
+            phone = "0912345678",
+            password = "password123",
+            confirmPassword = "wrongpassword"
+        )
+
+        assertThrows(IllegalArgumentException::class.java) {
+            authService.register(request)
+        }
+
+        verify(userRepository, never()).save(any(User::class.java))
+    }
+
+    @Test
     fun `dang ky that bai khi trung email`() {
         val request = RegisterRequest(
             fullName = "Nguyen Van A",
             email = "nguyenvana@gmail.com",
             phone = "0912345678",
-            password = "password123"
+            password = "password123",
+            confirmPassword = "password123"
         )
 
         `when`(userRepository.existsByEmail("nguyenvana@gmail.com")).thenReturn(true)

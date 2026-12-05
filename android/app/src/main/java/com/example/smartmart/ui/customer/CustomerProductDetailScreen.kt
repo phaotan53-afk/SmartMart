@@ -31,7 +31,8 @@ private val DetailGray = Color(0xFF6B7280)
 @Composable
 fun CustomerProductDetailScreen(
     productId: Long,
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    onAccountClick: () -> Unit
 ) {
     var product by remember(productId) {
         mutableStateOf<Product?>(null)
@@ -86,7 +87,9 @@ fun CustomerProductDetailScreen(
             )
         },
         bottomBar = {
-            CustomerBottomBar()
+            CustomerBottomBar(
+                onAccountClick = onAccountClick
+            )
         }
     ) { innerPadding ->
 
@@ -125,7 +128,9 @@ fun CustomerProductDetailScreen(
                         Spacer(Modifier.height(16.dp))
 
                         Button(
-                            onClick = { refreshKey++ }
+                            onClick = {
+                                refreshKey++
+                            }
                         ) {
                             Text("Thử lại")
                         }
