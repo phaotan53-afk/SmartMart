@@ -1,8 +1,8 @@
 
 package com.example.smartmart
 
-import com.example.smartmart.data.model.Product
-import com.example.smartmart.domain.product.filterProducts
+import com.example.smartmart.model.Product
+import com.example.smartmart.utils.filterProducts
 import com.example.smartmart.utils.formatPrice
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

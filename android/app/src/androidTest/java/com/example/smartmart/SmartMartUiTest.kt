@@ -7,14 +7,14 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.example.smartmart.core.state.UiState
-import com.example.smartmart.feature.auth.ui.LoginScreen
-import com.example.smartmart.feature.auth.ui.RegisterScreen
-import com.example.smartmart.feature.profile.data.UserProfile
-import com.example.smartmart.feature.profile.ui.ProfileScreen
+import com.example.smartmart.utils.UiState
+import com.example.smartmart.component.LoginScreen
+import com.example.smartmart.component.RegisterScreen
+import com.example.smartmart.model.UserProfile
+import com.example.smartmart.component.ProfileScreen
 import org.junit.Assert.*
-import com.example.smartmart.data.model.Product
-import com.example.smartmart.ui.product.ProductListScreen
+import com.example.smartmart.model.Product
+import com.example.smartmart.component.ProductListScreen
 import com.example.smartmart.ui.theme.SmartMartTheme
 import androidx.compose.runtime.mutableStateOf
 import org.junit.Rule
@@ -78,14 +78,16 @@ class SmartMartUiTest {
         state: UiState<UserProfile> =
             UiState.Success(createProfile()),
         onLoad: () -> Unit = {},
-        onLogout: () -> Unit = {}
+        onLogout: () -> Unit = {},
+        onBack: () -> Unit = {}
     ) {
         composeTestRule.setContent {
             MaterialTheme {
                 ProfileScreen(
                     profileState = state,
                     onLoadProfile = onLoad,
-                    onLogout = onLogout
+                    onLogout = onLogout,
+                    onBackClick = onBack
                 )
             }
         }
@@ -705,5 +707,37 @@ class SmartMartUiTest {
         composeTestRule.onNodeWithTag("empty_state").assertDoesNotExist()
     }
 
-}
+    // ==================================================
+    // SWA-13 - Nút quay lại màn hình thông tin cá nhân
+    // ==================================================
 
+    // Test 39: Hiển thị và cho phép nhấn nút quay lại
+    @Test
+    fun test39_profileBackButtonDisplayed() {
+        showProfile()
+
+        button("← Quay lại")
+            .assertIsDisplayed()
+            .assertIsEnabled()
+    }
+
+    // Test 40: Quay lại chỉ gọi callback điều hướng, không gọi đăng xuất
+    @Test
+    fun test40_profileBackDoesNotLogout() {
+        var backCalls = 0
+        var logoutCalls = 0
+
+        showProfile(
+            onBack = { backCalls++ },
+            onLogout = { logoutCalls++ }
+        )
+
+        button("← Quay lại").performClick()
+
+        composeTestRule.runOnIdle {
+            assertEquals(1, backCalls)
+            assertEquals(0, logoutCalls)
+        }
+    }
+
+}
