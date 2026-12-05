@@ -17,7 +17,7 @@ data class Product(
     val brand: String? = null,
     val quantityOnHand: Int? = null,
     val averageRating: BigDecimal? = null,
-    val reviewCount: Int? = null,
+    val reviewCount: Long? = null,
     val images: List<String> = emptyList(),
     val specifications: Map<String, String> = emptyMap(),
 )

@@ -93,7 +93,7 @@ class StoreIntegrationContractTest {
     @Test fun `review forwards owned order and trimmed comment then uses returned aggregate`() = runTest {
         val vm = model(); coEvery { repository.reviews(1, null, 0) } returns ReviewPage(); advanceUntilIdle(); vm.openProduct(1); advanceUntilIdle()
         coEvery { repository.review(1, 71, 4, "Tươi ngon") } returns Unit
-        val savedReviews = ReviewPage(averageRating = BigDecimal(4), reviewCount = 1)
+        val savedReviews = ReviewPage(averageRating = BigDecimal(4), reviewCount = 1L)
         coEvery { repository.reviews(1, null, 0) } returns savedReviews
         vm.review(1, 71, 4, "  Tươi ngon  "); advanceUntilIdle()
         coVerify(exactly = 1) { repository.review(1, 71, 4, "Tươi ngon") }; assertEquals(savedReviews, vm.state.value.reviews)
@@ -103,8 +103,8 @@ class StoreIntegrationContractTest {
         val writing = CompletableDeferred<Unit>()
         coEvery { repository.review(1, 71, 5, "Tươi") } coAnswers { writing.await() }
         vm.review(1, 71, 5, "Tươi"); runCurrent(); vm.openProduct(2); advanceUntilIdle()
-        coEvery { repository.reviews(1, null, 0) } returns ReviewPage(reviewCount = 100)
+        coEvery { repository.reviews(1, null, 0) } returns ReviewPage(reviewCount = 100L)
         writing.complete(Unit); advanceUntilIdle()
-        assertEquals(2L, vm.state.value.selectedProductId); assertEquals(0, vm.state.value.reviews.reviewCount)
+        assertEquals(2L, vm.state.value.selectedProductId); assertEquals(0L, vm.state.value.reviews.reviewCount)
     }
 }

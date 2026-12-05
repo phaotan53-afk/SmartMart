@@ -1,3 +1,4 @@
+
 package com.example.smartmart.data.repository
 
 import com.example.smartmart.data.api.ProductApiService
@@ -10,6 +11,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import java.io.IOException
+import java.math.BigDecimal
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import okhttp3.MediaType.Companion.toMediaType
@@ -21,7 +23,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import retrofit2.Response
-import java.math.BigDecimal
 
 class ProductRepositoryTest {
     private val api = mockk<ProductApiService>()
@@ -115,9 +116,11 @@ class ProductRepositoryTest {
                 "price": 1234567890123.45,
                 "description": null,
                 "imageUrl": null,
-                "stockStatus": "OUT_OF_STOCK"
+                "stockStatus": "OUT_OF_STOCK",
+                "reviewCount": 3000000000
             }
         """.trimIndent()
+
         val parsed = Gson().fromJson(json, ProductResponse::class.java)
         coEvery { api.getProductById(42L) } returns Response.success(parsed)
 
@@ -125,6 +128,7 @@ class ProductRepositoryTest {
 
         assertEquals(BigDecimal("1234567890123.45"), product?.price)
         assertEquals(StockStatus.OUT_OF_STOCK, product?.stockStatus)
+        assertEquals(3000000000L, product?.reviewCount)
         assertNull(product?.description)
         assertNull(product?.imageUrl)
     }
