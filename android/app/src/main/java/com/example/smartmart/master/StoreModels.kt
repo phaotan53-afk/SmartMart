@@ -40,7 +40,7 @@ data class Order(
 data class Review(val id: Long, val customerName: String, val rating: Int, val comment: String?, val createdAt: String)
 data class ReviewPage(
     val items: List<Review> = emptyList(), val averageRating: BigDecimal? = null,
-    val reviewCount: Int = 0, val page: Int = 0, val totalPages: Int = 0,
+    val reviewCount: Long = 0L, val page: Int = 0, val totalPages: Int = 0,
 )
 data class Category(val id: Long, val name: String, val isActive: Boolean = true)
 data class Shipper(val id: Long, val name: String)
