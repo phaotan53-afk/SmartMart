@@ -1,5 +1,7 @@
+
 package com.smartmart.smartmart_backend.nhan
 
+import java.math.BigDecimal
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
@@ -12,7 +14,7 @@ interface ProductRepositoryNhan : JpaRepository<ProductNhan, Long> {
 
     @Query(
         """
-        SELECT p FROM ProductNhan p 
+        SELECT p FROM ProductNhan p
         WHERE (:tuKhoa IS NULL OR LOWER(p.tenSanPham) LIKE LOWER(CONCAT('%', :tuKhoa, '%')))
           AND (:maDanhMuc IS NULL OR p.maDanhMuc = :maDanhMuc)
           AND (:giaMin IS NULL OR p.giaBan >= :giaMin)
@@ -21,9 +23,9 @@ interface ProductRepositoryNhan : JpaRepository<ProductNhan, Long> {
     )
     fun timKiemVaLoc(
         @Param("tuKhoa") tuKhoa: String?,
-        @Param("maDanhMuc") maDanhMuc: Long?,
-        @Param("giaMin") giaMin: Double?,
-        @Param("giaMax") giaMax: Double?,
+        @Param("maDanhMuc") maDanhMuc: Int?,
+        @Param("giaMin") giaMin: BigDecimal?,
+        @Param("giaMax") giaMax: BigDecimal?,
         pageable: Pageable
     ): Page<ProductNhan>
 }

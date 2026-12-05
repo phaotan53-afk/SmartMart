@@ -1,21 +1,25 @@
 
 package com.smartmart.smartmart_backend.nhan
 
+import java.math.BigDecimal
+import java.util.Optional
+
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+
 import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.Mockito.`when`
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.junit.jupiter.MockitoExtension
+
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.PageRequest
-import java.util.Optional
 
 @ExtendWith(MockitoExtension::class)
 class ProductServiceNhanTest {
@@ -33,8 +37,8 @@ class ProductServiceNhanTest {
         sanPhamMau = ProductNhan(
             maSanPham = 1L,
             tenSanPham = "Điện thoại iPhone 15 Pro",
-            giaBan = 25000000.0,
-            maDanhMuc = 10L,
+            giaBan = BigDecimal("25000000.00"),
+            maDanhMuc = 10,
             moTa = "Điện thoại thông minh cao cấp",
             isActive = true
         )
@@ -52,20 +56,28 @@ class ProductServiceNhanTest {
             `when`(
                 productRepository.timKiemVaLoc(
                     "iPhone",
-                    10L,
-                    10000000.0,
-                    30000000.0,
+                    10,
+                    BigDecimal("10000000"),
+                    BigDecimal("30000000"),
                     pageable
                 )
             ).thenReturn(PageImpl(listOf(sanPhamMau)))
 
             val result = productService.timKiemSanPham(
-                "iPhone", 10L, 10000000.0, 30000000.0, 0, 10
+                "iPhone",
+                10,
+                BigDecimal("10000000"),
+                BigDecimal("30000000"),
+                0,
+                10
             )
 
             assertNotNull(result)
             assertEquals(1, result.totalElements)
-            assertEquals("Điện thoại iPhone 15 Pro", result.content[0].tenSanPham)
+            assertEquals(
+                "Điện thoại iPhone 15 Pro",
+                result.content[0].tenSanPham
+            )
         }
 
         @Test
@@ -84,7 +96,12 @@ class ProductServiceNhanTest {
             ).thenReturn(PageImpl(listOf(sanPhamMau)))
 
             val result = productService.timKiemSanPham(
-                "   ", null, null, null, 0, 10
+                "   ",
+                null,
+                null,
+                null,
+                0,
+                10
             )
 
             assertNotNull(result)
@@ -104,7 +121,12 @@ class ProductServiceNhanTest {
         fun test03_GiaMinLonHonGiaMax() {
             val exception = assertThrows(IllegalArgumentException::class.java) {
                 productService.timKiemSanPham(
-                    null, null, 50000000.0, 10000000.0, 0, 10
+                    null,
+                    null,
+                    BigDecimal("50000000"),
+                    BigDecimal("10000000"),
+                    0,
+                    10
                 )
             }
 
@@ -132,7 +154,12 @@ class ProductServiceNhanTest {
             ).thenReturn(PageImpl(emptyList()))
 
             val result = productService.timKiemSanPham(
-                "Laptop", null, null, null, 0, 10
+                "Laptop",
+                null,
+                null,
+                null,
+                0,
+                10
             )
 
             assertNotNull(result)
@@ -154,7 +181,10 @@ class ProductServiceNhanTest {
 
             assertNotNull(result)
             assertEquals(1L, result?.maSanPham)
-            assertEquals("Điện thoại iPhone 15 Pro", result?.tenSanPham)
+            assertEquals(
+                "Điện thoại iPhone 15 Pro",
+                result?.tenSanPham
+            )
         }
 
         @Test
