@@ -1,14 +1,24 @@
 package com.example.smartmart
 
-import com.example.smartmart.data.model.Product
-import com.example.smartmart.domain.product.filterProducts
+import com.example.smartmart.model.LoginRequest
+import com.example.smartmart.model.LoginResponse
+import com.example.smartmart.model.RegisterRequest
+import com.example.smartmart.model.UserProfile
+import com.example.smartmart.model.UserResponse
+import com.example.smartmart.repository.AuthRepository
+import com.example.smartmart.repository.UserRepository
+import com.example.smartmart.service.AuthApiService
+import com.example.smartmart.service.UserApiService
+
+import com.example.smartmart.model.Product
+import com.example.smartmart.utils.filterProducts
 import com.example.smartmart.utils.formatPrice
 import org.junit.Assert.*
-import com.example.smartmart.core.network.ApiResponse
-import com.example.smartmart.core.state.UiState
-import com.example.smartmart.feature.auth.data.*
-import com.example.smartmart.feature.auth.data.dto.*
-import com.example.smartmart.feature.profile.data.*
+import com.example.smartmart.model.ApiResponse
+import com.example.smartmart.utils.UiState
+import com.example.smartmart.model.*
+import com.example.smartmart.service.*
+import com.example.smartmart.repository.*
 import kotlinx.coroutines.runBlocking
 import com.google.gson.Gson
 import java.io.IOException

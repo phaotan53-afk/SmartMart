@@ -6,16 +6,16 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import com.example.smartmart.core.local.TokenManager
-import com.example.smartmart.core.network.RetrofitClient
-import com.example.smartmart.core.state.UiState
-import com.example.smartmart.feature.auth.data.AuthApiService
-import com.example.smartmart.feature.auth.data.AuthRepository
-import com.example.smartmart.feature.auth.ui.AuthViewModel
-import com.example.smartmart.feature.profile.data.UserApiService
-import com.example.smartmart.feature.profile.data.UserRepository
-import com.example.smartmart.feature.profile.ui.ProfileScreen
-import com.example.smartmart.feature.profile.ui.ProfileViewModel
+import com.example.smartmart.local.TokenManager
+import com.example.smartmart.service.RetrofitClient
+import com.example.smartmart.utils.UiState
+import com.example.smartmart.service.AuthApiService
+import com.example.smartmart.repository.AuthRepository
+import com.example.smartmart.viewmodel.AuthViewModel
+import com.example.smartmart.service.UserApiService
+import com.example.smartmart.repository.UserRepository
+import com.example.smartmart.component.ProfileScreen
+import com.example.smartmart.viewmodel.ProfileViewModel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,10 +30,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-import com.example.smartmart.ui.customer.CustomerProductScreen
-import com.example.smartmart.ui.warehouse.WarehouseProductScreen
-import com.example.smartmart.feature.auth.ui.LoginScreen
-import com.example.smartmart.feature.auth.ui.RegisterScreen
+import com.example.smartmart.component.CustomerProductScreen
+import com.example.smartmart.component.WarehouseProductScreen
+import com.example.smartmart.component.LoginScreen
+import com.example.smartmart.component.RegisterScreen
 
 private val SmartGreen = Color(0xFF16A34A)
 private val Background = Color(0xFFF8FAF9)
@@ -69,6 +69,7 @@ fun SmartMartApp() {
         }
         ViewModelProvider(activity, factory)[AuthViewModel::class.java]
     }
+
     val profileViewModel = remember(activity) {
         val factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
@@ -90,14 +91,18 @@ fun SmartMartApp() {
     var currentScreen by rememberSaveable {
         mutableStateOf(AppScreen.ROLE_SELECTION)
     }
+
     val isBusy = loginState is UiState.Loading ||
-            registerState is UiState.Loading || logoutState is UiState.Loading
+            registerState is UiState.Loading ||
+            logoutState is UiState.Loading
 
     // Đăng nhập thành công: Token đã được lưu trong ViewModel.
     LaunchedEffect(loginState) {
-        if (loginState is UiState.Success && currentScreen == AppScreen.LOGIN) {
+        if (loginState is UiState.Success &&
+            currentScreen == AppScreen.LOGIN
+        ) {
             authViewModel.resetLoginState()
-            currentScreen = AppScreen.PROFILE
+            currentScreen = AppScreen.CUSTOMER
         }
     }
 
@@ -108,7 +113,7 @@ fun SmartMartApp() {
             authViewModel.resetLoginState()
             authViewModel.resetRegisterState()
             profileViewModel.resetProfileState()
-            currentScreen = AppScreen.LOGIN
+            currentScreen = AppScreen.CUSTOMER
         }
     }
 
@@ -119,23 +124,37 @@ fun SmartMartApp() {
                     authViewModel.resetRegisterState()
                     AppScreen.LOGIN
                 }
-                AppScreen.LOGIN, AppScreen.PROFILE -> AppScreen.CUSTOMER
-                AppScreen.CUSTOMER, AppScreen.WAREHOUSE -> AppScreen.ROLE_SELECTION
-                AppScreen.ROLE_SELECTION -> AppScreen.ROLE_SELECTION
+
+                AppScreen.LOGIN, AppScreen.PROFILE ->
+                    AppScreen.CUSTOMER
+
+                AppScreen.CUSTOMER, AppScreen.WAREHOUSE ->
+                    AppScreen.ROLE_SELECTION
+
+                AppScreen.ROLE_SELECTION ->
+                    AppScreen.ROLE_SELECTION
             }
         }
     }
 
     when (currentScreen) {
         AppScreen.ROLE_SELECTION -> RoleSelectionScreen(
-            onCustomerClick = { currentScreen = AppScreen.CUSTOMER },
-            onWarehouseClick = { currentScreen = AppScreen.WAREHOUSE }
+            onCustomerClick = {
+                currentScreen = AppScreen.CUSTOMER
+            },
+            onWarehouseClick = {
+                currentScreen = AppScreen.WAREHOUSE
+            }
         )
+
         AppScreen.CUSTOMER -> CustomerProductScreen(
-            onBackClick = { currentScreen = AppScreen.ROLE_SELECTION },
+            onBackClick = {
+                currentScreen = AppScreen.ROLE_SELECTION
+            },
             onAccountClick = {
                 authViewModel.resetLoginState()
                 authViewModel.resetRegisterState()
+
                 currentScreen = if (token.isNullOrBlank()) {
                     AppScreen.LOGIN
                 } else {
@@ -143,13 +162,19 @@ fun SmartMartApp() {
                 }
             }
         )
+
         AppScreen.WAREHOUSE -> WarehouseProductScreen(
-            onBackClick = { currentScreen = AppScreen.ROLE_SELECTION }
+            onBackClick = {
+                currentScreen = AppScreen.ROLE_SELECTION
+            }
         )
+
         AppScreen.LOGIN -> LoginScreen(
             loginState = loginState,
             onLogin = { email, password ->
-                if (!isBusy) authViewModel.login(email, password)
+                if (!isBusy) {
+                    authViewModel.login(email, password)
+                }
             },
             onNavigateToRegister = {
                 if (!isBusy) {
@@ -159,10 +184,18 @@ fun SmartMartApp() {
                 }
             }
         )
+
         AppScreen.REGISTER -> RegisterScreen(
             registerState = registerState,
             onRegister = { name, email, phone, password ->
-                if (!isBusy) authViewModel.register(name, email, phone, password)
+                if (!isBusy) {
+                    authViewModel.register(
+                        name,
+                        email,
+                        phone,
+                        password
+                    )
+                }
             },
             onNavigateToLogin = {
                 if (!isBusy) {
@@ -172,18 +205,26 @@ fun SmartMartApp() {
                 }
             }
         )
+
         AppScreen.PROFILE -> ProfileScreen(
             profileState = profileState,
-            onLoadProfile = { profileViewModel.loadProfile() },
+            onLoadProfile = {
+                profileViewModel.loadProfile()
+            },
             onLogout = {
                 if (authViewModel.logoutState.value !is UiState.Loading) {
                     authViewModel.logout()
+                }
+            },
+            onBackClick = {
+                if (!isBusy) {
+                    currentScreen = AppScreen.CUSTOMER
                 }
             }
         )
     }
 
-    // Hiển thị trạng thái đăng xuất, không cần đổi chữ ký ProfileScreen.
+    // Hiển thị trạng thái đăng xuất.
     if (currentScreen == AppScreen.PROFILE) {
         when (val state = logoutState) {
             UiState.Loading -> AlertDialog(
@@ -192,20 +233,36 @@ fun SmartMartApp() {
                     dismissOnBackPress = false,
                     dismissOnClickOutside = false
                 ),
-                title = { Text("Đang đăng xuất") },
-                text = { CircularProgressIndicator() },
+                title = {
+                    Text("Đang đăng xuất")
+                },
+                text = {
+                    CircularProgressIndicator()
+                },
                 confirmButton = {}
             )
+
             is UiState.Error -> AlertDialog(
-                onDismissRequest = { authViewModel.resetLogoutState() },
-                title = { Text("Đăng xuất thất bại") },
-                text = { Text(state.message) },
+                onDismissRequest = {
+                    authViewModel.resetLogoutState()
+                },
+                title = {
+                    Text("Đăng xuất thất bại")
+                },
+                text = {
+                    Text(state.message)
+                },
                 confirmButton = {
-                    TextButton(onClick = { authViewModel.resetLogoutState() }) {
+                    TextButton(
+                        onClick = {
+                            authViewModel.resetLogoutState()
+                        }
+                    ) {
                         Text("Đóng")
                     }
                 }
             )
+
             else -> Unit
         }
     }
