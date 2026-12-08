@@ -1,10 +1,18 @@
-
-package com.smartmart.smartmart_backend.nhan
+package com.smartmart.smartmart_backend.Entity
 
 import jakarta.persistence.*
+import java.time.LocalDateTime
 
 @Entity
-@Table(name = "CartItems")
+@Table(
+    name = "CartItems",
+    uniqueConstraints = [
+        UniqueConstraint(
+            name = "UQ_CartItems_Cart_Product",
+            columnNames = ["CartID", "ProductID"]
+        )
+    ]
+)
 data class CartItemNhan(
 
     @Id
@@ -19,5 +27,8 @@ data class CartItemNhan(
     var maSanPham: Long = 0,
 
     @Column(name = "Quantity", nullable = false)
-    var soLuong: Int = 1
+    var soLuong: Int = 1,
+
+    @Column(name = "AddedAt", nullable = false)
+    var addedAt: LocalDateTime = LocalDateTime.now()
 )
