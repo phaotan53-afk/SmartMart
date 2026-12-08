@@ -1,6 +1,7 @@
 
 package com.example.smartmart.ui.customer
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -17,8 +18,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.smartmart.data.model.Product
 import com.example.smartmart.data.remote.ProductApi
+import com.example.smartmart.ui.cart.CartScreen
+import com.example.smartmart.ui.cart.CartViewModel
 import com.example.smartmart.ui.components.ProductCard
+import com.example.smartmart.ui.components.SearchErrorContent
 import com.example.smartmart.ui.components.SmartMartBackButton
+import com.example.smartmart.utils.NetworkErrorMapper
+import kotlinx.coroutines.CancellationException
 
 private val SmartGreen = Color(0xFF16A34A)
 private val DarkGreen = Color(0xFF15803D)
@@ -50,6 +56,20 @@ fun CustomerProductScreen(
     // SWA-36: Sản phẩm đang được chọn
     var selectedProductId by remember {
         mutableStateOf<Long?>(null)
+    }
+
+    // SWA-19: Trạng thái mở giỏ hàng
+    var showCart by remember {
+        mutableStateOf(false)
+    }
+    val cartViewModel = remember { CartViewModel() }
+
+    BackHandler(enabled = showCart) {
+        showCart = false
+    }
+
+    BackHandler(enabled = !showCart && selectedProductId != null) {
+        selectedProductId = null
     }
 
     // SWA-17: Dữ liệu đang nhập
@@ -91,12 +111,25 @@ fun CustomerProductScreen(
             } else {
                 ProductApi.getProducts()
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            errorMessage = e.message
-                ?: "Không thể kết nối đến máy chủ"
+            errorMessage = NetworkErrorMapper.toUserMessage(e)
         } finally {
             isLoading = false
         }
+    }
+
+    if (showCart) {
+        CartScreen(
+            viewModel = cartViewModel,
+            onNavigateBack = { showCart = false },
+            onContinueShopping = {
+                showCart = false
+                selectedProductId = null
+            }
+        )
+        return
     }
 
     // SWA-36: Hiển thị chi tiết khi chọn sản phẩm
@@ -105,6 +138,10 @@ fun CustomerProductScreen(
             productId = selectedProductId!!,
             onBackClick = {
                 selectedProductId = null
+            },
+            cartViewModel = cartViewModel,
+            onCartClick = {
+                showCart = true
             }
         )
         return
@@ -113,7 +150,10 @@ fun CustomerProductScreen(
     Scaffold(
         containerColor = ScreenBackground,
         bottomBar = {
-            CustomerBottomBar()
+            CustomerBottomBar(
+                selectedTabIndex = 0,
+                onCartClick = { showCart = true }
+            )
         },
         topBar = {
             TopAppBar(
@@ -372,38 +412,16 @@ fun CustomerProductScreen(
                 }
 
                 errorMessage != null -> {
-                    Column(
+                    Box(
                         modifier = Modifier.fillMaxSize(),
-                        horizontalAlignment =
-                            Alignment.CenterHorizontally,
-                        verticalArrangement =
-                            Arrangement.Center
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = "Không thể tải sản phẩm",
-                            fontWeight = FontWeight.Bold,
-                            color = TextDark
-                        )
-
-                        Spacer(Modifier.height(8.dp))
-
-                        Text(
-                            text = errorMessage ?: "",
-                            color = TextGray
-                        )
-
-                        Spacer(Modifier.height(16.dp))
-
-                        Button(
-                            onClick = {
+                        SearchErrorContent(
+                            message = errorMessage ?: "",
+                            onRetry = {
                                 refreshKey++
-                            },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = SmartGreen
-                            )
-                        ) {
-                            Text("Thử lại")
-                        }
+                            }
+                        )
                     }
                 }
 

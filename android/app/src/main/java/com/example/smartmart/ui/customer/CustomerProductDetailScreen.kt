@@ -16,9 +16,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.smartmart.data.model.Product
 import com.example.smartmart.data.remote.ProductApi
+import com.example.smartmart.ui.cart.AddToCartSection
+import com.example.smartmart.ui.cart.CartViewModel
 import com.example.smartmart.ui.components.SmartMartBackButton
 import com.example.smartmart.ui.components.getProductEmoji
 import com.example.smartmart.ui.components.getProductIconBackground
+import com.example.smartmart.utils.NetworkErrorMapper
+import kotlinx.coroutines.CancellationException
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -31,7 +35,9 @@ private val DetailGray = Color(0xFF6B7280)
 @Composable
 fun CustomerProductDetailScreen(
     productId: Long,
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    cartViewModel: CartViewModel = remember { CartViewModel() },
+    onCartClick: () -> Unit = {}
 ) {
     var product by remember(productId) {
         mutableStateOf<Product?>(null)
@@ -49,6 +55,17 @@ fun CustomerProductDetailScreen(
         mutableIntStateOf(0)
     }
 
+    val isAddingToCart by cartViewModel.isAddingToCart.collectAsState()
+    val actionMessage by cartViewModel.actionMessage.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(actionMessage) {
+        actionMessage?.let { message ->
+            snackbarHostState.showSnackbar(message)
+            cartViewModel.clearActionMessage()
+        }
+    }
+
     LaunchedEffect(productId, refreshKey) {
         isLoading = true
         errorMessage = null
@@ -56,9 +73,10 @@ fun CustomerProductDetailScreen(
 
         try {
             product = ProductApi.getProductById(productId)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            errorMessage = e.message
-                ?: "Không thể tải chi tiết sản phẩm"
+            errorMessage = NetworkErrorMapper.toUserMessage(e)
         } finally {
             isLoading = false
         }
@@ -66,6 +84,7 @@ fun CustomerProductDetailScreen(
 
     Scaffold(
         containerColor = DetailBackground,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
@@ -86,7 +105,26 @@ fun CustomerProductDetailScreen(
             )
         },
         bottomBar = {
-            CustomerBottomBar()
+            Column {
+                val currentProduct = product
+                if (currentProduct != null) {
+                    AddToCartSection(
+                        stockQuantity = if (currentProduct.isActive) Int.MAX_VALUE else 0,
+                        isLoading = isAddingToCart,
+                        onAddToCart = { quantity ->
+                            cartViewModel.addToCart(
+                                productId = currentProduct.productId.toInt(),
+                                quantity = quantity
+                            )
+                        }
+                    )
+                }
+                CustomerBottomBar(
+                    selectedTabIndex = 0,
+                    onProductsClick = onBackClick,
+                    onCartClick = onCartClick
+                )
+            }
         }
     ) { innerPadding ->
 
