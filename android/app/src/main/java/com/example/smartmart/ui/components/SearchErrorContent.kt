@@ -1,4 +1,4 @@
-package com.smartmart.app.ui.search
+package com.example.smartmart.ui.components
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
