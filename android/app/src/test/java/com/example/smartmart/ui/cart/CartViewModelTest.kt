@@ -6,6 +6,7 @@ import com.example.smartmart.domain.cart.CartSummary
 import com.example.smartmart.domain.cart.CartUiState
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -98,6 +99,29 @@ class CartViewModelTest {
         vm.loadCart()
         vm.updateQuantity(cartItemId = 1, newQuantity = 6)
         assertEquals("Vượt quá số lượng tồn kho (5).", vm.actionMessage.value)
+    }
+
+    @Test
+    fun removeItem_lastItem_transitionsToEmptyState() {
+        val vm = CartViewModel(
+            repository = FakeCartRepository(listOf(sampleItem(1, 1, 10_000.0))),
+            coroutineContext = Dispatchers.Unconfined
+        )
+        vm.loadCart()
+        vm.removeItem(cartItemId = 1)
+        assertEquals(CartUiState.Empty, vm.uiState.value)
+        assertEquals("Đã xóa sản phẩm khỏi giỏ hàng.", vm.actionMessage.value)
+    }
+
+    @Test
+    fun clearActionMessage_resetsToNull() {
+        val vm = CartViewModel(
+            repository = FakeCartRepository(emptyList()),
+            coroutineContext = Dispatchers.Unconfined
+        )
+        vm.addToCart(101, 0)
+        vm.clearActionMessage()
+        assertNull(vm.actionMessage.value)
     }
 
     private fun sampleItem(id: Int, qty: Int, price: Double, stock: Int = 10) = CartItem(
