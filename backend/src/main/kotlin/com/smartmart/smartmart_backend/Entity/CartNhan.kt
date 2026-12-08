@@ -1,5 +1,4 @@
-
-package com.smartmart.smartmart_backend.nhan
+package com.smartmart.smartmart_backend.Entity
 
 import jakarta.persistence.*
 import java.time.LocalDateTime
@@ -13,6 +12,7 @@ data class CartNhan(
     @Column(name = "CartID")
     var maGioHang: Long? = null,
 
+    // Database sử dụng UserID, không phải CustomerID
     @Column(name = "UserID", nullable = false, unique = true)
     var maKhachHang: Long = 0,
 
@@ -21,8 +21,10 @@ data class CartNhan(
 
     @Column(name = "UpdatedAt", nullable = false)
     var updatedAt: LocalDateTime = LocalDateTime.now()
+
 ) {
 
+    // Tự động cập nhật thời gian khi tạo giỏ hàng
     @PrePersist
     fun truocKhiThem() {
         val now = LocalDateTime.now()
@@ -30,6 +32,7 @@ data class CartNhan(
         updatedAt = now
     }
 
+    // Tự động cập nhật thời gian khi sửa giỏ hàng
     @PreUpdate
     fun truocKhiCapNhat() {
         updatedAt = LocalDateTime.now()

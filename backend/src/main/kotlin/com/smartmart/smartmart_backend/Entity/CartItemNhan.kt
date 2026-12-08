@@ -1,8 +1,6 @@
-
-package com.smartmart.smartmart_backend.nhan
+package com.smartmart.smartmart_backend.Entity
 
 import jakarta.persistence.*
-
 import java.time.LocalDateTime
 
 @Entity
