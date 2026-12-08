@@ -18,7 +18,10 @@ import androidx.compose.ui.unit.sp
 import com.example.smartmart.data.model.Product
 import com.example.smartmart.data.remote.ProductApi
 import com.example.smartmart.ui.components.ProductCard
+import com.example.smartmart.ui.components.SearchErrorContent
 import com.example.smartmart.ui.components.SmartMartBackButton
+import com.example.smartmart.utils.NetworkErrorMapper
+import kotlinx.coroutines.CancellationException
 
 private val SmartGreen = Color(0xFF16A34A)
 private val DarkGreen = Color(0xFF15803D)
@@ -91,9 +94,10 @@ fun CustomerProductScreen(
             } else {
                 ProductApi.getProducts()
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            errorMessage = e.message
-                ?: "Không thể kết nối đến máy chủ"
+            errorMessage = NetworkErrorMapper.toUserMessage(e)
         } finally {
             isLoading = false
         }
@@ -372,38 +376,16 @@ fun CustomerProductScreen(
                 }
 
                 errorMessage != null -> {
-                    Column(
+                    Box(
                         modifier = Modifier.fillMaxSize(),
-                        horizontalAlignment =
-                            Alignment.CenterHorizontally,
-                        verticalArrangement =
-                            Arrangement.Center
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = "Không thể tải sản phẩm",
-                            fontWeight = FontWeight.Bold,
-                            color = TextDark
-                        )
-
-                        Spacer(Modifier.height(8.dp))
-
-                        Text(
-                            text = errorMessage ?: "",
-                            color = TextGray
-                        )
-
-                        Spacer(Modifier.height(16.dp))
-
-                        Button(
-                            onClick = {
+                        SearchErrorContent(
+                            message = errorMessage ?: "",
+                            onRetry = {
                                 refreshKey++
-                            },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = SmartGreen
-                            )
-                        ) {
-                            Text("Thử lại")
-                        }
+                            }
+                        )
                     }
                 }
 
