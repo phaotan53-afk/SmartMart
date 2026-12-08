@@ -36,7 +36,8 @@ private val DetailGray = Color(0xFF6B7280)
 fun CustomerProductDetailScreen(
     productId: Long,
     onBackClick: () -> Unit,
-    cartViewModel: CartViewModel = remember { CartViewModel() }
+    cartViewModel: CartViewModel = remember { CartViewModel() },
+    onCartClick: () -> Unit = {}
 ) {
     var product by remember(productId) {
         mutableStateOf<Product?>(null)
@@ -118,7 +119,11 @@ fun CustomerProductDetailScreen(
                         }
                     )
                 }
-                CustomerBottomBar()
+                CustomerBottomBar(
+                    selectedTabIndex = 0,
+                    onProductsClick = onBackClick,
+                    onCartClick = onCartClick
+                )
             }
         }
     ) { innerPadding ->
