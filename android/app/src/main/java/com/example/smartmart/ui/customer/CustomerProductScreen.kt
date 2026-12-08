@@ -1,6 +1,7 @@
 
 package com.example.smartmart.ui.customer
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -17,6 +18,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.smartmart.data.model.Product
 import com.example.smartmart.data.remote.ProductApi
+import com.example.smartmart.ui.cart.CartScreen
+import com.example.smartmart.ui.cart.CartViewModel
 import com.example.smartmart.ui.components.ProductCard
 import com.example.smartmart.ui.components.SearchErrorContent
 import com.example.smartmart.ui.components.SmartMartBackButton
@@ -53,6 +56,20 @@ fun CustomerProductScreen(
     // SWA-36: Sản phẩm đang được chọn
     var selectedProductId by remember {
         mutableStateOf<Long?>(null)
+    }
+
+    // SWA-19: Trạng thái mở giỏ hàng
+    var showCart by remember {
+        mutableStateOf(false)
+    }
+    val cartViewModel = remember { CartViewModel() }
+
+    BackHandler(enabled = showCart) {
+        showCart = false
+    }
+
+    BackHandler(enabled = !showCart && selectedProductId != null) {
+        selectedProductId = null
     }
 
     // SWA-17: Dữ liệu đang nhập
@@ -103,12 +120,28 @@ fun CustomerProductScreen(
         }
     }
 
+    if (showCart) {
+        CartScreen(
+            viewModel = cartViewModel,
+            onNavigateBack = { showCart = false },
+            onContinueShopping = {
+                showCart = false
+                selectedProductId = null
+            }
+        )
+        return
+    }
+
     // SWA-36: Hiển thị chi tiết khi chọn sản phẩm
     if (selectedProductId != null) {
         CustomerProductDetailScreen(
             productId = selectedProductId!!,
             onBackClick = {
                 selectedProductId = null
+            },
+            cartViewModel = cartViewModel,
+            onCartClick = {
+                showCart = true
             }
         )
         return
@@ -117,7 +150,10 @@ fun CustomerProductScreen(
     Scaffold(
         containerColor = ScreenBackground,
         bottomBar = {
-            CustomerBottomBar()
+            CustomerBottomBar(
+                selectedTabIndex = 0,
+                onCartClick = { showCart = true }
+            )
         },
         topBar = {
             TopAppBar(
