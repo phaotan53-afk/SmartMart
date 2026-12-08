@@ -15,7 +15,11 @@ private val SmartGreen = Color(0xFF16A34A)
 private val Gray = Color(0xFF94A3B8)
 
 @Composable
-fun CustomerBottomBar() {
+fun CustomerBottomBar(
+    selectedTabIndex: Int = 0,
+    onProductsClick: () -> Unit = {},
+    onCartClick: () -> Unit = {}
+) {
 
     val tabs = listOf(
         "⌂" to "Sản phẩm",
@@ -29,23 +33,27 @@ fun CustomerBottomBar() {
         containerColor = Color.White
     ) {
         tabs.forEachIndexed { index, tab ->
+            val isSelected = index == selectedTabIndex
             NavigationBarItem(
-                selected = index == 0,
+                selected = isSelected,
                 onClick = {
-                    // Chưa điều hướng sang màn hình khác
+                    when (index) {
+                        0 -> onProductsClick()
+                        2 -> onCartClick()
+                    }
                 },
                 icon = {
                     Text(
                         text = tab.first,
                         fontSize = 23.sp,
-                        color = if (index == 0) SmartGreen else Gray
+                        color = if (isSelected) SmartGreen else Gray
                     )
                 },
                 label = {
                     Text(
                         text = tab.second,
                         fontSize = 10.sp,
-                        fontWeight = if (index == 0) {
+                        fontWeight = if (isSelected) {
                             FontWeight.SemiBold
                         } else {
                             FontWeight.Normal
