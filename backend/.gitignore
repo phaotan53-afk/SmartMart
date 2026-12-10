@@ -1,16 +1,14 @@
 HELP.md
-<<<<<<< HEAD
 target/
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
-=======
+
 .gradle
 build/
 !gradle/wrapper/gradle-wrapper.jar
 !**/src/main/**/build/
 !**/src/test/**/build/
->>>>>>> main
 
 ### STS ###
 .apt_generated
@@ -20,24 +18,18 @@ build/
 .settings
 .springBeans
 .sts4-cache
-<<<<<<< HEAD
-=======
 bin/
 !**/src/main/**/bin/
 !**/src/test/**/bin/
->>>>>>> main
 
 ### IntelliJ IDEA ###
 .idea
 *.iws
 *.iml
 *.ipr
-<<<<<<< HEAD
-=======
 out/
 !**/src/main/**/out/
 !**/src/test/**/out/
->>>>>>> main
 
 ### NetBeans ###
 /nbproject/private/
@@ -45,18 +37,12 @@ out/
 /dist/
 /nbdist/
 /.nb-gradle/
-<<<<<<< HEAD
-build/
-!**/src/main/**/build/
-!**/src/test/**/build/
-
-### VS Code ###
-.vscode/
-=======
 
 ### VS Code ###
 .vscode/
 
 ### Kotlin ###
 .kotlin
->>>>>>> main
+
+### MS Office Temp Files ###
+~$*.docx

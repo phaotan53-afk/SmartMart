@@ -7,8 +7,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import com.example.smartmart.data.model.Product
-import com.example.smartmart.ui.product.ProductListScreen
+import com.example.smartmart.model.Product
+import com.example.smartmart.component.ProductListScreen
 import com.example.smartmart.ui.theme.SmartMartTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule

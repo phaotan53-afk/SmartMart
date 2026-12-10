@@ -11,7 +11,7 @@ version = "0.0.1-SNAPSHOT"
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(25)
+        languageVersion = JavaLanguageVersion.of(21)
     }
 }
 
@@ -20,21 +20,28 @@ repositories {
 }
 
 dependencies {
+
+    // Spring Boot Security & JWT
+    implementation("org.springframework.boot:spring-boot-starter-security")
+    implementation("io.jsonwebtoken:jjwt-api:0.12.6")
+    runtimeOnly("io.jsonwebtoken:jjwt-impl:0.12.6")
+    runtimeOnly("io.jsonwebtoken:jjwt-jackson:0.12.6")
+    implementation("com.fasterxml.jackson.core:jackson-databind")
     // Spring Boot & Kotlin Core
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
     implementation("tools.jackson.module:jackson-module-kotlin")
-    
+
     // Database Driver
     runtimeOnly("com.microsoft.sqlserver:mssql-jdbc")
 
-    // Lombok tương thích Java 25
-compileOnly("org.projectlombok:lombok:1.18.48")
-annotationProcessor("org.projectlombok:lombok:1.18.48")
-testCompileOnly("org.projectlombok:lombok:1.18.48")
-testAnnotationProcessor("org.projectlombok:lombok:1.18.48")
+    // Lombok
+    compileOnly("org.projectlombok:lombok:1.18.48")
+    annotationProcessor("org.projectlombok:lombok:1.18.48")
+    testCompileOnly("org.projectlombok:lombok:1.18.48")
+    testAnnotationProcessor("org.projectlombok:lombok:1.18.48")
 
     // Unit Test Dependencies
     testImplementation("org.springframework.boot:spring-boot-starter-data-jpa-test")

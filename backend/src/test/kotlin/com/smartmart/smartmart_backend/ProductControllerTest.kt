@@ -1,21 +1,21 @@
-
 package com.smartmart.smartmart_backend
 
+import com.smartmart.smartmart_backend.Controller.ProductController
+import com.smartmart.smartmart_backend.Service.ProductService
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito
 import org.mockito.Mockito.mock
-import org.springframework.jdbc.core.JdbcTemplate
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class ProductControllerTest {
 
-    private val jdbcTemplate = mock(JdbcTemplate::class.java)
-    private val controller = ProductController(jdbcTemplate)
+    private val productService = mock(ProductService::class.java)
+    private val controller = ProductController(productService)
 
     @Test
     fun `TC01 - Tra ve danh sach khi co san pham`() {
-        // Arrange: Giả lập dữ liệu từ SQL Server
+        // Arrange: Giả lập dữ liệu từ ProductService
         val products = listOf(
             mapOf<String, Any>(
                 "productId" to 1L,
@@ -27,9 +27,7 @@ class ProductControllerTest {
             )
         )
 
-        Mockito.`when`(
-            jdbcTemplate.queryForList(Mockito.anyString())
-        ).thenReturn(products)
+        Mockito.`when`(productService.getAllProducts()).thenReturn(products)
 
         // Act: Gọi phương thức cần kiểm thử
         val result = controller.getAllProducts()
@@ -39,16 +37,13 @@ class ProductControllerTest {
         assertEquals("But bi", result[0]["productName"])
         assertEquals("Vo hoc sinh", result[1]["productName"])
 
-        Mockito.verify(jdbcTemplate)
-            .queryForList(Mockito.anyString())
+        Mockito.verify(productService).getAllProducts()
     }
 
     @Test
     fun `TC02 - Tra ve danh sach rong khi khong co san pham`() {
         // Arrange
-        Mockito.`when`(
-            jdbcTemplate.queryForList(Mockito.anyString())
-        ).thenReturn(emptyList())
+        Mockito.`when`(productService.getAllProducts()).thenReturn(emptyList())
 
         // Act
         val result = controller.getAllProducts()
@@ -73,9 +68,7 @@ class ProductControllerTest {
             )
         )
 
-        Mockito.`when`(
-            jdbcTemplate.queryForList(Mockito.anyString())
-        ).thenReturn(products)
+        Mockito.`when`(productService.getAllProducts()).thenReturn(products)
 
         // Act
         val result = controller.getAllProducts()
@@ -92,9 +85,7 @@ class ProductControllerTest {
     @Test
     fun `TC04 - Xu ly khi database phat sinh loi`() {
         // Arrange
-        Mockito.`when`(
-            jdbcTemplate.queryForList(Mockito.anyString())
-        ).thenThrow(
+        Mockito.`when`(productService.getAllProducts()).thenThrow(
             org.springframework.dao.DataAccessResourceFailureException(
                 "Khong the ket noi database"
             )
