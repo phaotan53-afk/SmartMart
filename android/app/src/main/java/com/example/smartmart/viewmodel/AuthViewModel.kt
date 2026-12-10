@@ -81,13 +81,15 @@ class AuthViewModel(
         fullName: String,
         email: String,
         phone: String,
-        password: String
+        password: String,
+        confirmPassword: String
     ) {
         if (
             fullName.isBlank() ||
             email.isBlank() ||
             phone.isBlank() ||
-            password.isBlank()
+            password.isBlank() ||
+            confirmPassword.isBlank()
         ) {
             _registerState.value =
                 UiState.Error("Vui lòng nhập đầy đủ thông tin")
@@ -103,7 +105,8 @@ class AuthViewModel(
                         fullName = fullName.trim(),
                         email = email.trim(),
                         phone = phone.trim(),
-                        password = password
+                        password = password,
+                        confirmPassword = confirmPassword
                     )
                 )
 
