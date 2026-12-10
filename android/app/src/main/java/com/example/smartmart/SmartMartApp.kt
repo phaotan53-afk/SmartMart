@@ -187,13 +187,14 @@ fun SmartMartApp() {
 
         AppScreen.REGISTER -> RegisterScreen(
             registerState = registerState,
-            onRegister = { name, email, phone, password ->
+            onRegister = { name, email, phone, password, confirmPassword ->
                 if (!isBusy) {
                     authViewModel.register(
                         name,
                         email,
                         phone,
-                        password
+                        password,
+                        confirmPassword
                     )
                 }
             },
