@@ -13,12 +13,13 @@ import java.net.URLEncoder
 
 object ProductApi {
 
-    private const val PRODUCTS_URL = "http://10.0.2.2:8080/api/products"
+    private const val PRODUCTS_URL =
+        "http://10.0.2.2:8080/api/products"
 
     // SWA-35: Lấy danh sách tất cả sản phẩm
     suspend fun getProducts(): List<Product> =
         withContext(Dispatchers.IO) {
-            val response = request("$PRODUCTS_URL")
+            val response = request(PRODUCTS_URL)
             parseProducts(JSONArray(response))
         }
 
@@ -114,10 +115,20 @@ object ProductApi {
     }
 
     // Chuyển JSON object thành Product
-
     private fun parseProduct(
         item: JSONObject
     ): Product {
+
+        val imageUrl = if (
+            item.isNull("imageUrl") ||
+            !item.has("imageUrl")
+        ) {
+            null
+        } else {
+            item.optString("imageUrl")
+                .takeIf { it.isNotBlank() && it != "null" }
+        }
+
         return Product(
             productId = item.getLong("productId"),
             productName = item.optString(
@@ -133,8 +144,8 @@ object ProductApi {
             } else {
                 item.optLong("categoryId")
             },
-            description = item.optString("description", "")
+            description = item.optString("description", ""),
+            imageUrl = imageUrl
         )
     }
-
 }

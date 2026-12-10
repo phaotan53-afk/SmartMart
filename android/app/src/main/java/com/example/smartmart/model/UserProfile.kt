@@ -2,7 +2,7 @@
 package com.example.smartmart.model
 
 data class UserProfile(
-    val userId: Int,
+    val userId: Long,
     val fullName: String,
     val email: String,
     val phone: String,

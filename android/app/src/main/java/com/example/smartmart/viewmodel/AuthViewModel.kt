@@ -1,6 +1,6 @@
-
 package com.example.smartmart.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.smartmart.local.TokenManager
@@ -9,6 +9,7 @@ import com.example.smartmart.model.RegisterRequest
 import com.example.smartmart.repository.AuthRepository
 import com.example.smartmart.utils.ApiErrorHandler
 import com.example.smartmart.utils.UiState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -55,6 +56,13 @@ class AuthViewModel(
                 val loginData = response.data
 
                 if (response.success && loginData != null) {
+                    if (loginData.token.isBlank()) {
+                        _loginState.value = UiState.Error(
+                            "Máy chủ không trả về token đăng nhập hợp lệ."
+                        )
+                        return@launch
+                    }
+
                     tokenManager.saveToken(loginData.token)
                     _loginState.value = UiState.Success(true)
                 } else {
@@ -62,6 +70,8 @@ class AuthViewModel(
                         UiState.Error(response.message)
                 }
 
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _loginState.value = UiState.Error(
                     ApiErrorHandler.getMessage(
@@ -117,6 +127,8 @@ class AuthViewModel(
                         UiState.Error(response.message)
                 }
 
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _registerState.value = UiState.Error(
                     ApiErrorHandler.getMessage(
@@ -136,22 +148,38 @@ class AuthViewModel(
         viewModelScope.launch {
             _logoutState.value = UiState.Loading
 
+            // Gọi API logout để thông báo cho Backend.
+            // API hiện tại chưa thực hiện thu hồi JWT phía máy chủ.
             try {
                 val response = repository.logout()
 
-                if (response.success) {
-                    tokenManager.clearToken()
-                    _logoutState.value = UiState.Success(true)
-                } else {
-                    _logoutState.value =
-                        UiState.Error(response.message)
+                if (!response.success) {
+                    Log.w(
+                        "AuthViewModel",
+                        "Backend logout không thành công: ${response.message}"
+                    )
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(
+                    "AuthViewModel",
+                    "Không thể gọi API logout; vẫn tiếp tục đăng xuất cục bộ.",
+                    e
+                )
+            }
 
+            // Luôn xóa JWT cục bộ, kể cả khi API logout thất bại.
+            try {
+                tokenManager.clearToken()
+                _logoutState.value = UiState.Success(true)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _logoutState.value = UiState.Error(
                     ApiErrorHandler.getMessage(
                         e,
-                        "Đăng xuất thất bại"
+                        "Không thể xóa thông tin đăng nhập trên thiết bị"
                     )
                 )
             }

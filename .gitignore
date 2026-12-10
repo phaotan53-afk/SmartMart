@@ -1,10 +1,37 @@
+
 # IDE & System Files
 .idea/
 .kotlin/
 *.iml
 local.properties
+**/local.properties
+
+# Build outputs
+.gradle/
+**/build/
+
+# Runtime logs
+*.log
+*.log.*
+**/boot-log.txt
+**/boot-err.txt
+**/boot-error.log
+**/bootrun-debug.log
+**/bootrun-error.log
+
+# Backup files
+**/*.backup
+**/*.bak
+**/*.before_fix_*
+**/*.safety_*
 
 # MS Office Temp Files
 ~$*.docx
 ~$*.xlsx
 ~$*.pptx
+
+# Local backups and diagnostic SQL
+**/backup_mapping_*/
+**/*.backup*
+**/*.before_int_fix_*
+database/SQLQuery3.sql

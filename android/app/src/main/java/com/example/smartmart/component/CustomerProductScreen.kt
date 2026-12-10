@@ -19,6 +19,8 @@ import com.example.smartmart.model.Product
 import com.example.smartmart.service.product.ProductApi
 import com.example.smartmart.component.ProductCard
 import com.example.smartmart.component.SmartMartBackButton
+import android.util.Log
+
 
 private val SmartGreen = Color(0xFF16A34A)
 private val DarkGreen = Color(0xFF15803D)
@@ -93,6 +95,12 @@ fun CustomerProductScreen(
                 ProductApi.getProducts()
             }
         } catch (e: Exception) {
+            Log.e(
+                "SmartMartProduct",
+                "Không thể tải danh sách sản phẩm",
+                e
+            )
+
             errorMessage = e.message
                 ?: "Không thể kết nối đến máy chủ"
         } finally {

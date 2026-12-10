@@ -1,3 +1,4 @@
+
 package com.example.smartmart
 
 import androidx.compose.material3.MaterialTheme
@@ -49,8 +50,8 @@ class SmartMartUiTest {
 
     private fun showRegister(
         state: UiState<Boolean> = UiState.Idle,
-        onRegister: (String, String, String, String) -> Unit =
-            { _, _, _, _ -> },
+        onRegister: (String, String, String, String, String) -> Unit =
+            { _, _, _, _, _ -> },
         onLogin: () -> Unit = {}
     ) {
         composeTestRule.setContent {
@@ -110,7 +111,10 @@ class SmartMartUiTest {
     private fun SemanticsNodeInteraction.setTestText(value: String) {
         assertExists()
         performSemanticsAction(SemanticsActions.SetText) { setText ->
-            assertTrue("Không thể nhập dữ liệu vào TextField", setText(AnnotatedString(value)))
+            assertTrue(
+                "Không thể nhập dữ liệu vào TextField",
+                setText(AnnotatedString(value))
+            )
         }
     }
 
@@ -238,9 +242,7 @@ class SmartMartUiTest {
     @Test
     fun test08_registerErrorDisplayed() {
         showRegister(
-            state = UiState.Error(
-                "Email đã tồn tại"
-            )
+            state = UiState.Error("Email đã tồn tại")
         )
 
         composeTestRule
@@ -268,7 +270,7 @@ class SmartMartUiTest {
         var submitted = false
 
         showRegister(
-            onRegister = { _, _, _, _ ->
+            onRegister = { _, _, _, _, _ ->
                 submitted = true
             }
         )
@@ -284,14 +286,25 @@ class SmartMartUiTest {
             .performClick()
 
         composeTestRule.runOnIdle {
-            assertFalse("Không được gửi khi mật khẩu khác nhau", submitted)
+            assertFalse(
+                "Không được gửi khi mật khẩu khác nhau",
+                submitted
+            )
         }
 
         // Kiểm chứng lại: sửa xác nhận đúng thì cùng form phải gửi được.
         field("Xác nhận mật khẩu").setTestText("Password123")
-        button("Đăng ký").performScrollTo().assertIsEnabled().performClick()
+
+        button("Đăng ký")
+            .performScrollTo()
+            .assertIsEnabled()
+            .performClick()
+
         composeTestRule.runOnIdle {
-            assertTrue("Phải gửi được sau khi sửa xác nhận mật khẩu", submitted)
+            assertTrue(
+                "Phải gửi được sau khi sửa xác nhận mật khẩu",
+                submitted
+            )
         }
     }
 
@@ -301,12 +314,13 @@ class SmartMartUiTest {
         var receivedData = emptyList<String>()
 
         showRegister(
-            onRegister = { name, email, phone, password ->
+            onRegister = { name, email, phone, password, confirmPassword ->
                 receivedData = listOf(
                     name,
                     email,
                     phone,
-                    password
+                    password,
+                    confirmPassword
                 )
             }
         )
@@ -324,6 +338,7 @@ class SmartMartUiTest {
                     "Nguyen Van A",
                     "user@gmail.com",
                     "0912345678",
+                    "Password123",
                     "Password123"
                 ),
                 receivedData
@@ -335,10 +350,12 @@ class SmartMartUiTest {
     @Test
     fun test12_registerLoadingDisplayed() {
         showRegister(state = UiState.Loading)
-        composeTestRule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate))
-            .performScrollTo().assertExists()
-    }
 
+        composeTestRule
+            .onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate))
+            .performScrollTo()
+            .assertExists()
+    }
 
     // ==================================================
     // SWA-10 - Giao diện đăng nhập
@@ -397,9 +414,7 @@ class SmartMartUiTest {
     @Test
     fun test17_loginErrorDisplayed() {
         showLogin(
-            state = UiState.Error(
-                "Sai email hoặc mật khẩu"
-            )
+            state = UiState.Error("Sai email hoặc mật khẩu")
         )
 
         composeTestRule
@@ -469,7 +484,6 @@ class SmartMartUiTest {
             )
         }
     }
-
 
     // ==================================================
     // SWA-13 - Giao diện hồ sơ
@@ -584,10 +598,9 @@ class SmartMartUiTest {
 
         composeTestRule.waitForIdle()
 
-        val initialCount =
-            composeTestRule.runOnIdle {
-                loadCount
-            }
+        val initialCount = composeTestRule.runOnIdle {
+            loadCount
+        }
 
         button("Thử lại")
             .performClick()
@@ -604,10 +617,17 @@ class SmartMartUiTest {
     @Test
     fun test30_profileLoadsOnEntry() {
         var calls = 0
-        showProfile(onLoad = { calls++ })
-        composeTestRule.runOnIdle { assertEquals(1, calls) }
-    }
 
+        showProfile(
+            onLoad = {
+                calls++
+            }
+        )
+
+        composeTestRule.runOnIdle {
+            assertEquals(1, calls)
+        }
+    }
 
     // ==================================================
     // SWA-11 - Giao diện đăng xuất
@@ -640,15 +660,24 @@ class SmartMartUiTest {
     @Test
     fun test32_emptyListDoesNotShowOldProduct() {
         showScreen(products = emptyList())
-        composeTestRule.onNodeWithTag("empty_state").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("product_list").assertDoesNotExist()
+
+        composeTestRule
+            .onNodeWithTag("empty_state")
+            .assertIsDisplayed()
+
+        composeTestRule
+            .onNodeWithTag("product_list")
+            .assertDoesNotExist()
     }
 
     // Test 33: Hiển thị đúng thông báo danh sách rỗng
     @Test
     fun test33_emptyListShowsCorrectMessage() {
         showScreen(products = emptyList())
-        composeTestRule.onNodeWithText("Chưa có sản phẩm nào.").assertIsDisplayed()
+
+        composeTestRule
+            .onNodeWithText("Chưa có sản phẩm nào.")
+            .assertIsDisplayed()
     }
 
     // Test 34: Hiển thị thông báo không có kết quả tìm kiếm
@@ -669,42 +698,100 @@ class SmartMartUiTest {
     @Test
     fun test35_productListTransitionsToEmpty() {
         val items = mutableStateOf(sampleProducts)
+
         composeTestRule.setContent {
-            SmartMartTheme { ProductListScreen(items.value, false, null, {}) }
+            SmartMartTheme {
+                ProductListScreen(
+                    items.value,
+                    false,
+                    null,
+                    {}
+                )
+            }
         }
-        composeTestRule.onNodeWithTag("product_1").assertExists()
-        composeTestRule.runOnIdle { items.value = emptyList() }
-        composeTestRule.onNodeWithTag("empty_state").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("product_1").assertDoesNotExist()
+
+        composeTestRule
+            .onNodeWithTag("product_1")
+            .assertExists()
+
+        composeTestRule.runOnIdle {
+            items.value = emptyList()
+        }
+
+        composeTestRule
+            .onNodeWithTag("empty_state")
+            .assertIsDisplayed()
+
+        composeTestRule
+            .onNodeWithTag("product_1")
+            .assertDoesNotExist()
     }
 
     // Test 36: Hiển thị lại sản phẩm khi có dữ liệu
     @Test
     fun test36_productListRecoversFromEmpty() {
         val items = mutableStateOf(emptyList<Product>())
+
         composeTestRule.setContent {
-            SmartMartTheme { ProductListScreen(items.value, false, null, {}) }
+            SmartMartTheme {
+                ProductListScreen(
+                    items.value,
+                    false,
+                    null,
+                    {}
+                )
+            }
         }
-        composeTestRule.onNodeWithTag("empty_state").assertIsDisplayed()
-        composeTestRule.runOnIdle { items.value = sampleProducts }
-        composeTestRule.onNodeWithTag("product_1").assertExists()
-        composeTestRule.onNodeWithTag("empty_state").assertDoesNotExist()
+
+        composeTestRule
+            .onNodeWithTag("empty_state")
+            .assertIsDisplayed()
+
+        composeTestRule.runOnIdle {
+            items.value = sampleProducts
+        }
+
+        composeTestRule
+            .onNodeWithTag("product_1")
+            .assertExists()
+
+        composeTestRule
+            .onNodeWithTag("empty_state")
+            .assertDoesNotExist()
     }
 
     // Test 37: Loading ưu tiên hơn trạng thái rỗng
     @Test
     fun test37_emptyListLoadingTakesPriority() {
-        showScreen(products = emptyList(), loading = true)
-        composeTestRule.onNodeWithTag("loading_state").assertExists()
-        composeTestRule.onNodeWithTag("empty_state").assertDoesNotExist()
+        showScreen(
+            products = emptyList(),
+            loading = true
+        )
+
+        composeTestRule
+            .onNodeWithTag("loading_state")
+            .assertExists()
+
+        composeTestRule
+            .onNodeWithTag("empty_state")
+            .assertDoesNotExist()
     }
 
     // Test 38: Lỗi ưu tiên hơn trạng thái rỗng
     @Test
     fun test38_emptyListErrorTakesPriority() {
-        showScreen(products = emptyList(), error = "Offline")
-        composeTestRule.onNodeWithTag("error_state").assertExists()
-        composeTestRule.onNodeWithTag("empty_state").assertDoesNotExist()
+        showScreen(
+            products = emptyList(),
+            error = "Offline"
+        )
+
+        composeTestRule
+            .onNodeWithTag("error_state")
+            .assertExists()
+
+        composeTestRule
+            .onNodeWithTag("empty_state")
+            .assertDoesNotExist()
     }
 
     // ==================================================
@@ -728,16 +815,20 @@ class SmartMartUiTest {
         var logoutCalls = 0
 
         showProfile(
-            onBack = { backCalls++ },
-            onLogout = { logoutCalls++ }
+            onBack = {
+                backCalls++
+            },
+            onLogout = {
+                logoutCalls++
+            }
         )
 
-        button("← Quay lại").performClick()
+        button("← Quay lại")
+            .performClick()
 
         composeTestRule.runOnIdle {
             assertEquals(1, backCalls)
             assertEquals(0, logoutCalls)
         }
     }
-
 }

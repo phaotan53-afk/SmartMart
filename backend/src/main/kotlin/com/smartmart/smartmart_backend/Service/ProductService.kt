@@ -1,3 +1,4 @@
+
 package com.smartmart.smartmart_backend.Service
 
 import com.smartmart.smartmart_backend.Entity.Product
@@ -12,6 +13,10 @@ class ProductService(
 ) {
 
     private fun productToMap(p: Product): Map<String, Any?> {
+        val imageUrl = p.productId?.let { id ->
+            productRepository.findPrimaryImageUrlByProductId(id)
+        }
+
         return mapOf(
             "productId" to p.productId,
             "categoryId" to p.categoryId,
@@ -20,7 +25,8 @@ class ProductService(
             "description" to p.description,
             "unit" to p.unit,
             "price" to p.price,
-            "isActive" to p.isActive
+            "isActive" to p.isActive,
+            "imageUrl" to imageUrl
         )
     }
 
@@ -39,9 +45,7 @@ class ProductService(
 
         if (trang < 0 || kichThuoc !in 1..100) {
             return ResponseEntity.badRequest().body(
-                mapOf(
-                    "message" to "Tham số phân trang không hợp lệ"
-                )
+                mapOf("message" to "Tham số phân trang không hợp lệ")
             )
         }
 
@@ -51,14 +55,13 @@ class ProductService(
             (giaToiThieu != null && giaToiDa != null && giaToiThieu > giaToiDa)
         ) {
             return ResponseEntity.badRequest().body(
-                mapOf(
-                    "message" to "Khoảng giá không hợp lệ"
-                )
+                mapOf("message" to "Khoảng giá không hợp lệ")
             )
         }
 
         val tuKhoaClean = tuKhoa?.trim()?.ifEmpty { null }
         val pageable = PageRequest.of(trang, kichThuoc)
+
         val productPage = productRepository.searchAndFilter(
             tuKhoa = tuKhoaClean,
             maDanhMuc = maDanhMuc,
