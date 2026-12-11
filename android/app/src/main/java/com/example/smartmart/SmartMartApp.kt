@@ -321,11 +321,19 @@ fun SmartMartApp() {
         AppScreen.CUSTOMER -> {
 
             CustomerProductScreen(
+                isLoggedIn = !token.isNullOrBlank(),
+
+                onLoginRequired = {
+                    authViewModel.resetLoginState()
+                    authViewModel.resetRegisterState()
+                    currentScreen = AppScreen.LOGIN
+                },
+
                 onBackClick = {
                     currentScreen = AppScreen.ROLE_SELECTION
                 },
-                onAccountClick = {
 
+                onAccountClick = {
                     authViewModel.resetLoginState()
                     authViewModel.resetRegisterState()
 
