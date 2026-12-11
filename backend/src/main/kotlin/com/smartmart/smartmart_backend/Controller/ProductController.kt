@@ -22,7 +22,7 @@ class ProductController(
     @GetMapping("/search")
     fun searchProducts(
         @RequestParam(required = false) tuKhoa: String?,
-        @RequestParam(required = false) maDanhMuc: Long?,
+        @RequestParam(required = false) maDanhMuc: Int?,
         @RequestParam(required = false) giaToiThieu: Double?,
         @RequestParam(required = false) giaToiDa: Double?,
         @RequestParam(defaultValue = "0") trang: Int,

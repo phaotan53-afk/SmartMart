@@ -36,7 +36,7 @@ class ProductService(
 
     fun searchProducts(
         tuKhoa: String?,
-        maDanhMuc: Long?,
+        maDanhMuc: Int?,
         giaToiThieu: Double?,
         giaToiDa: Double?,
         trang: Int,
@@ -65,8 +65,8 @@ class ProductService(
         val productPage = productRepository.searchAndFilter(
             tuKhoa = tuKhoaClean,
             maDanhMuc = maDanhMuc,
-            giaMin = giaToiThieu,
-            giaMax = giaToiDa,
+            giaMin = giaToiThieu?.toBigDecimal(),
+            giaMax = giaToiDa?.toBigDecimal(),
             pageable = pageable
         )
 

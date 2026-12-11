@@ -15,6 +15,7 @@ import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.junit.jupiter.MockitoExtension
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.PageRequest
+import java.math.BigDecimal
 import java.util.Optional
 
 @ExtendWith(MockitoExtension::class)
@@ -33,8 +34,8 @@ class ProductServiceNhanTest {
         sanPhamMau = ProductNhan(
             maSanPham = 1L,
             tenSanPham = "Điện thoại iPhone 15 Pro",
-            giaBan = 25000000.0,
-            maDanhMuc = 10L,
+            giaBan = BigDecimal("25000000.00"),
+            maDanhMuc = 10,
             moTa = "Điện thoại thông minh cao cấp",
             isActive = true
         )
@@ -52,15 +53,15 @@ class ProductServiceNhanTest {
             `when`(
                 productRepository.timKiemVaLoc(
                     "iPhone",
-                    10L,
-                    10000000.0,
-                    30000000.0,
+                    10,
+                    10000000.0.toBigDecimal(),
+                    30000000.0.toBigDecimal(),
                     pageable
                 )
             ).thenReturn(PageImpl(listOf(sanPhamMau)))
 
             val result = productService.timKiemSanPham(
-                "iPhone", 10L, 10000000.0, 30000000.0, 0, 10
+                "iPhone", 10, 10000000.0, 30000000.0, 0, 10
             )
 
             assertNotNull(result)
@@ -100,7 +101,7 @@ class ProductServiceNhanTest {
         }
 
         @Test
-        @DisplayName("3. Ngoại lệ khi Giá tối thiểu lớn hơn Giá tối đa (Validation Error)")
+        @DisplayName("3. Ngoại lệ khi Giá tối thiểu lớn hơn Giá tối đa")
         fun test03_GiaMinLonHonGiaMax() {
             val exception = assertThrows(IllegalArgumentException::class.java) {
                 productService.timKiemSanPham(
@@ -109,7 +110,7 @@ class ProductServiceNhanTest {
             }
 
             assertEquals(
-                "Giá tối thiểu không được lớn hơn giá tối đa",
+                "Giá tối thiểu không được lớn hơn giá tối đa hoặc khoảng giá không hợp lệ",
                 exception.message
             )
 
@@ -145,7 +146,7 @@ class ProductServiceNhanTest {
     inner class Sw36GetDetailTests {
 
         @Test
-        @DisplayName("5. Lấy chi tiết thành công với ID hợp lệ (Happy Path)")
+        @DisplayName("5. Lấy chi tiết thành công với ID hợp lệ")
         fun test05_LayChiTietThanhCong() {
             `when`(productRepository.findById(1L))
                 .thenReturn(Optional.of(sanPhamMau))
@@ -169,7 +170,7 @@ class ProductServiceNhanTest {
         }
 
         @Test
-        @DisplayName("7. Ngoại lệ khi ID bằng null hoặc âm (Validation Error)")
+        @DisplayName("7. Ngoại lệ khi ID bằng null hoặc âm")
         fun test07_IDKhongHopLe() {
             val ex1 = assertThrows(IllegalArgumentException::class.java) {
                 productService.layChiTietSanPhamTheoId(null)
