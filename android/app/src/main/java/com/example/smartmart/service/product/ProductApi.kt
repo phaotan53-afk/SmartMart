@@ -11,19 +11,72 @@ import java.net.Proxy
 import java.net.URL
 import java.net.URLEncoder
 
+data class ProductPage(
+    val products: List<Product>,
+    val currentPage: Int,
+    val totalPages: Int,
+    val totalElements: Long
+)
+
 object ProductApi {
 
     private const val PRODUCTS_URL =
         "http://10.0.2.2:8080/api/products"
 
-    // SWA-35: Lấy danh sách tất cả sản phẩm
+    // Giữ lại API cũ để không làm hỏng các màn hình khác.
     suspend fun getProducts(): List<Product> =
         withContext(Dispatchers.IO) {
             val response = request(PRODUCTS_URL)
             parseProducts(JSONArray(response))
         }
 
-    // SWA-17: Tìm kiếm và lọc sản phẩm
+    // Tìm kiếm và phân trang theo dữ liệu thật từ Backend.
+    suspend fun searchProductPage(
+        keyword: String = "",
+        categoryId: Int? = null,
+        page: Int = 0,
+        pageSize: Int = 8
+    ): ProductPage = withContext(Dispatchers.IO) {
+
+        require(page >= 0) {
+            "Trang không hợp lệ"
+        }
+
+        require(pageSize in 1..100) {
+            "Kích thước trang không hợp lệ"
+        }
+
+        val parameters = mutableListOf<String>()
+
+        if (keyword.isNotBlank()) {
+            val encoded = URLEncoder.encode(
+                keyword.trim(),
+                "UTF-8"
+            )
+            parameters.add("tuKhoa=$encoded")
+        }
+
+        categoryId?.let {
+            parameters.add("maDanhMuc=$it")
+        }
+
+        parameters.add("trang=$page")
+        parameters.add("kichThuoc=$pageSize")
+
+        val url = "$PRODUCTS_URL/search?${parameters.joinToString("&")}"
+
+        val response = request(url)
+        val json = JSONObject(response)
+
+        ProductPage(
+            products = parseProducts(json.getJSONArray("content")),
+            currentPage = json.optInt("number", page),
+            totalPages = json.optInt("totalPages", 0),
+            totalElements = json.optLong("totalElements", 0L)
+        )
+    }
+
+    // Giữ tương thích với những nơi đang gọi searchProducts().
     suspend fun searchProducts(
         keyword: String = "",
         categoryId: Long? = null,
@@ -36,10 +89,7 @@ object ProductApi {
         val parameters = mutableListOf<String>()
 
         if (keyword.isNotBlank()) {
-            val encoded = URLEncoder.encode(
-                keyword.trim(),
-                "UTF-8"
-            )
+            val encoded = URLEncoder.encode(keyword.trim(), "UTF-8")
             parameters.add("tuKhoa=$encoded")
         }
 
@@ -62,23 +112,18 @@ object ProductApi {
                 parameters.joinToString("&")
 
         val response = request(url)
-        val jsonObject = JSONObject(response)
+        val json = JSONObject(response)
 
-        parseProducts(jsonObject.getJSONArray("content"))
+        parseProducts(json.getJSONArray("content"))
     }
 
-    // SWA-36: Lấy chi tiết sản phẩm theo ID
-    suspend fun getProductById(
-        productId: Long
-    ): Product = withContext(Dispatchers.IO) {
+    suspend fun getProductById(productId: Long): Product =
+        withContext(Dispatchers.IO) {
+            val response = request("$PRODUCTS_URL/$productId")
+            parseProduct(JSONObject(response))
+        }
 
-        val response = request("$PRODUCTS_URL/$productId")
-        parseProduct(JSONObject(response))
-    }
-
-    // Hàm dùng chung để gọi HTTP GET
     private fun request(url: String): String {
-
         val connection = URL(url)
             .openConnection(Proxy.NO_PROXY) as HttpURLConnection
 
@@ -90,8 +135,13 @@ object ProductApi {
             val statusCode = connection.responseCode
 
             if (statusCode !in 200..299) {
+                val errorBody = connection.errorStream
+                    ?.bufferedReader()
+                    ?.use { it.readText() }
+
                 throw IllegalStateException(
-                    "Server trả về mã lỗi HTTP $statusCode"
+                    errorBody?.takeIf { it.isNotBlank() }
+                        ?: "Server trả về mã lỗi HTTP $statusCode"
                 )
             }
 
@@ -104,24 +154,15 @@ object ProductApi {
         }
     }
 
-    // Chuyển JSON array thành danh sách Product
-    private fun parseProducts(
-        jsonArray: JSONArray
-    ): List<Product> {
-
+    private fun parseProducts(jsonArray: JSONArray): List<Product> {
         return List(jsonArray.length()) { index ->
             parseProduct(jsonArray.getJSONObject(index))
         }
     }
 
-    // Chuyển JSON object thành Product
-    private fun parseProduct(
-        item: JSONObject
-    ): Product {
-
+    private fun parseProduct(item: JSONObject): Product {
         val imageUrl = if (
-            item.isNull("imageUrl") ||
-            !item.has("imageUrl")
+            item.isNull("imageUrl") || !item.has("imageUrl")
         ) {
             null
         } else {
@@ -131,10 +172,7 @@ object ProductApi {
 
         return Product(
             productId = item.getLong("productId"),
-            productName = item.optString(
-                "productName",
-                "Chưa có tên"
-            ),
+            productName = item.optString("productName", "Chưa có tên"),
             sku = item.optString("sku", ""),
             unit = item.optString("unit", ""),
             price = item.optDouble("price", 0.0),
