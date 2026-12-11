@@ -1,6 +1,8 @@
+
 package com.smartmart.smartmart_backend.Entity
 
 import jakarta.persistence.*
+import java.math.BigDecimal
 
 @Entity
 @Table(name = "Products")
@@ -11,7 +13,7 @@ class Product(
     var productId: Long? = null,
 
     @Column(name = "CategoryID")
-    var categoryId: Long? = null,
+    var categoryId: Int? = null,
 
     @Column(name = "SKU")
     var sku: String? = null,
@@ -26,7 +28,7 @@ class Product(
     var unit: String? = null,
 
     @Column(name = "Price", nullable = false)
-    var price: Double = 0.0,
+    var price: BigDecimal = BigDecimal.ZERO,
 
     @Column(name = "IsActive", nullable = false)
     var isActive: Boolean = true

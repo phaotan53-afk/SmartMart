@@ -8,11 +8,11 @@ import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
 import org.springframework.stereotype.Repository
+import java.math.BigDecimal
 
 @Repository
 interface ProductRepository : JpaRepository<Product, Long> {
 
-    // Lấy danh sách sản phẩm đang hoạt động
     @Query(
         """
         SELECT p FROM Product p
@@ -22,7 +22,6 @@ interface ProductRepository : JpaRepository<Product, Long> {
     )
     fun findAllActive(): List<Product>
 
-    // Tìm kiếm và lọc sản phẩm
     @Query(
         """
         SELECT p FROM Product p
@@ -39,16 +38,14 @@ interface ProductRepository : JpaRepository<Product, Long> {
     )
     fun searchAndFilter(
         @Param("tuKhoa") tuKhoa: String?,
-        @Param("maDanhMuc") maDanhMuc: Long?,
-        @Param("giaMin") giaMin: Double?,
-        @Param("giaMax") giaMax: Double?,
+        @Param("maDanhMuc") maDanhMuc: Int?,
+        @Param("giaMin") giaMin: BigDecimal?,
+        @Param("giaMax") giaMax: BigDecimal?,
         pageable: Pageable
     ): Page<Product>
 
-    // Lấy sản phẩm theo ID và trạng thái hoạt động
     fun findByProductIdAndIsActiveTrue(productId: Long): Product?
 
-    // Lấy URL hình ảnh chính của sản phẩm từ bảng ProductImages
     @Query(
         value = """
             SELECT TOP (1) pi.ImageUrl
@@ -63,4 +60,36 @@ interface ProductRepository : JpaRepository<Product, Long> {
     fun findPrimaryImageUrlByProductId(
         @Param("productId") productId: Long
     ): String?
+
+    @Query(
+        value = """
+            SELECT
+                p.ProductID AS productId,
+                p.ProductName AS productName,
+                CAST(p.Price AS DECIMAL(12, 2)) AS price,
+                p.Unit AS unit,
+                (
+                    SELECT TOP (1) pi.ImageUrl
+                    FROM ProductImages pi
+                    WHERE pi.ProductID = p.ProductID
+                    ORDER BY
+                        CASE WHEN pi.IsPrimary = 1 THEN 0 ELSE 1 END,
+                        pi.DisplayOrder ASC
+                ) AS imageUrl,
+                COALESCE(inv.QuantityOnHand, 0) AS quantityOnHand
+            FROM Products p
+            OUTER APPLY (
+                SELECT TOP (1) i.QuantityOnHand
+                FROM Inventory i
+                WHERE i.ProductID = p.ProductID
+                ORDER BY i.InventoryID
+            ) inv
+            WHERE p.ProductID = :productId
+              AND p.IsActive = 1
+        """,
+        nativeQuery = true
+    )
+    fun findCartProductById(
+        @Param("productId") productId: Long
+    ): CartProductProjection?
 }
