@@ -15,7 +15,7 @@ class ProductControllerNhan(
     @GetMapping("/search")
     fun timKiemSanPham(
         @RequestParam(required = false) tuKhoa: String?,
-        @RequestParam(required = false) maDanhMuc: Long?,
+        @RequestParam(required = false) maDanhMuc: Int?,
         @RequestParam(required = false) giaMin: Double?,
         @RequestParam(required = false) giaMax: Double?,
         @RequestParam(defaultValue = "0") page: Int,

@@ -43,7 +43,13 @@ class SmartMartUnitTest {
 
     // API giả lập: không gọi mạng, kiểm tra Repository thật.
     private val loginRequest = LoginRequest("user@gmail.com", "Password123")
-    private val registerRequest = RegisterRequest("Nguyen Van A", "user@gmail.com", "0912345678", "Password123")
+    private val registerRequest = RegisterRequest(
+        fullName = "Nguyen Van A",
+        email = "user@gmail.com",
+        phone = "0912345678",
+        password = "Password123",
+        confirmPassword = "Password123"
+    )
     private val loginData = LoginResponse("sample-token", 1, "Nguyen Van A", "user@gmail.com", "CUSTOMER")
     private val userData = UserResponse(1, "Nguyen Van A", "user@gmail.com", "0912345678", "CUSTOMER")
     private val profileData = UserProfile(1, "Nguyen Van A", "user@gmail.com", "0912345678", "CUSTOMER")
@@ -518,8 +524,17 @@ class SmartMartUnitTest {
     @Test
     fun test42_registerJsonFields() {
         val json = Gson().toJsonTree(registerRequest).asJsonObject
-        assertEquals(setOf("fullName", "email", "phone", "password"), json.keySet())
+
+        assertEquals(
+            setOf("fullName", "email", "phone", "password", "confirmPassword"),
+            json.keySet()
+        )
+
         assertEquals("0912345678", json.get("phone").asString)
+        assertEquals(
+            registerRequest.confirmPassword,
+            json.get("confirmPassword").asString
+        )
     }
 
     // Test 43: JSON đăng nhập chỉ chứa email và mật khẩu

@@ -44,6 +44,7 @@ class SecurityConfig(
                     .requestMatchers("/api/auth/register", "/api/auth/login").permitAll()
                     .requestMatchers("/api/products/**", "/api/health", "/api/nhan/**").permitAll()
                     .requestMatchers("/api/auth/logout", "/api/users/**").authenticated()
+                    .requestMatchers("/api/cart/**").hasRole("CUSTOMER")
                     .anyRequest().permitAll()
             }
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter::class.java)
