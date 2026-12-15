@@ -1,10 +1,10 @@
 package com.smartmart.smartmart_backend.Service
 
-import com.smartmart.smartmart_backend.Dto.CreateOrderRequest
-import com.smartmart.smartmart_backend.Dto.OrderItemResponse
-import com.smartmart.smartmart_backend.Dto.OrderResponse
+import com.smartmart.smartmart_backend.Dto.*
 import com.smartmart.smartmart_backend.Entity.*
 import com.smartmart.smartmart_backend.Repository.*
+import org.springframework.data.domain.PageRequest
+import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
@@ -148,8 +148,85 @@ class OrderService(
         // 11. Xóa giỏ hàng (CartItems)
         cartItemRepository.deleteAll(cartItems)
 
-        // 12. Trả về OrderResponse
-        val itemResponses = orderItemsToSave.map { item ->
+        return mapToOrderResponse(savedOrder)
+    }
+
+    @Transactional(readOnly = true)
+    fun getOrders(userEmail: String, page: Int, size: Int, status: String?): Map<String, Any> {
+        val user = userRepository.findByEmail(userEmail)
+            ?.takeIf { it.isActive }
+            ?: throw IllegalArgumentException("Tài khoản không hợp lệ hoặc đã bị khóa")
+
+        val pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"))
+        val orderPage = if (!status.isNullOrBlank()) {
+            orderRepository.findByCustomer_IdAndOrderStatus(user.id!!, status.trim().uppercase(), pageable)
+        } else {
+            orderRepository.findByCustomer_Id(user.id!!, pageable)
+        }
+
+        val orderResponses = orderPage.content.map { mapToOrderResponse(it) }
+
+        return mapOf(
+            "content" to orderResponses,
+            "currentPage" to orderPage.number,
+            "totalPages" to orderPage.totalPages,
+            "totalElements" to orderPage.totalElements,
+            "size" to orderPage.size,
+            "first" to orderPage.isFirst,
+            "last" to orderPage.isLast,
+            "empty" to orderPage.isEmpty
+        )
+    }
+
+    @Transactional(readOnly = true)
+    fun getOrderById(userEmail: String, orderId: Long): OrderResponse {
+        val user = userRepository.findByEmail(userEmail)
+            ?.takeIf { it.isActive }
+            ?: throw IllegalArgumentException("Tài khoản không hợp lệ hoặc đã bị khóa")
+
+        val order = orderRepository.findByOrderIdAndCustomer_Id(orderId, user.id!!)
+            ?: throw IllegalArgumentException("Đơn hàng không tồn tại hoặc không thuộc về bạn")
+
+        return mapToOrderResponse(order)
+    }
+
+    @Transactional(readOnly = true)
+    fun getOrderStatus(userEmail: String, orderId: Long): OrderStatusResponse {
+        val user = userRepository.findByEmail(userEmail)
+            ?.takeIf { it.isActive }
+            ?: throw IllegalArgumentException("Tài khoản không hợp lệ hoặc đã bị khóa")
+
+        val order = orderRepository.findByOrderIdAndCustomer_Id(orderId, user.id!!)
+            ?: throw IllegalArgumentException("Đơn hàng không tồn tại hoặc không thuộc về bạn")
+
+        val payment = paymentRepository.findByOrder_OrderId(orderId)
+        val paymentStatus = payment?.paymentStatus ?: order.paymentStatus
+
+        val histories = orderStatusHistoryRepository.findByOrder_OrderIdOrderByChangedAtAsc(orderId)
+        val historyDtos = histories.map { h ->
+            OrderStatusHistoryDto(
+                oldStatus = h.oldStatus,
+                newStatus = h.newStatus,
+                note = h.note,
+                changedAt = h.changedAt
+            )
+        }
+
+        return OrderStatusResponse(
+            orderId = order.orderId!!,
+            orderCode = order.orderCode,
+            orderStatus = order.orderStatus,
+            paymentStatus = paymentStatus,
+            history = historyDtos
+        )
+    }
+
+    private fun mapToOrderResponse(order: Order): OrderResponse {
+        val payment = paymentRepository.findByOrder_OrderId(order.orderId!!)
+        val paymentMethod = payment?.paymentMethod ?: "COD"
+        val paymentStatus = payment?.paymentStatus ?: order.paymentStatus
+
+        val itemResponses = order.items.map { item ->
             OrderItemResponse(
                 productId = item.product.productId!!,
                 productName = item.product.productName,
@@ -160,18 +237,18 @@ class OrderService(
         }
 
         return OrderResponse(
-            orderId = savedOrder.orderId!!,
-            orderCode = savedOrder.orderCode,
-            orderStatus = savedOrder.orderStatus,
-            paymentStatus = savedOrder.paymentStatus,
-            paymentMethod = method,
-            subtotal = savedOrder.subtotal,
-            discountAmount = savedOrder.discountAmount,
-            shippingFee = savedOrder.shippingFee,
-            totalAmount = savedOrder.totalAmount,
-            shippingAddress = address.getFullAddress(),
-            customerNote = savedOrder.customerNote,
-            createdAt = savedOrder.createdAt,
+            orderId = order.orderId!!,
+            orderCode = order.orderCode,
+            orderStatus = order.orderStatus,
+            paymentStatus = paymentStatus,
+            paymentMethod = paymentMethod,
+            subtotal = order.subtotal,
+            discountAmount = order.discountAmount,
+            shippingFee = order.shippingFee,
+            totalAmount = order.totalAmount,
+            shippingAddress = order.address.getFullAddress(),
+            customerNote = order.customerNote,
+            createdAt = order.createdAt,
             items = itemResponses
         )
     }
