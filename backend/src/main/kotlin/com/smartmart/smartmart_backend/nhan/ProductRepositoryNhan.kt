@@ -6,13 +6,14 @@ import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
 import org.springframework.stereotype.Repository
+import java.math.BigDecimal
 
 @Repository
 interface ProductRepositoryNhan : JpaRepository<ProductNhan, Long> {
 
     @Query(
         """
-        SELECT p FROM ProductNhan p 
+        SELECT p FROM ProductNhan p
         WHERE (:tuKhoa IS NULL OR LOWER(p.tenSanPham) LIKE LOWER(CONCAT('%', :tuKhoa, '%')))
           AND (:maDanhMuc IS NULL OR p.maDanhMuc = :maDanhMuc)
           AND (:giaMin IS NULL OR p.giaBan >= :giaMin)
@@ -21,9 +22,9 @@ interface ProductRepositoryNhan : JpaRepository<ProductNhan, Long> {
     )
     fun timKiemVaLoc(
         @Param("tuKhoa") tuKhoa: String?,
-        @Param("maDanhMuc") maDanhMuc: Long?,
-        @Param("giaMin") giaMin: Double?,
-        @Param("giaMax") giaMax: Double?,
+        @Param("maDanhMuc") maDanhMuc: Int?,
+        @Param("giaMin") giaMin: BigDecimal?,
+        @Param("giaMax") giaMax: BigDecimal?,
         pageable: Pageable
     ): Page<ProductNhan>
 }

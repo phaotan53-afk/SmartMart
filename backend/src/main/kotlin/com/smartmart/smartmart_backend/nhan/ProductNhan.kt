@@ -1,6 +1,7 @@
 package com.smartmart.smartmart_backend.nhan
 
 import jakarta.persistence.*
+import java.math.BigDecimal
 
 @Entity
 @Table(name = "Products")
@@ -14,10 +15,10 @@ data class ProductNhan(
     var tenSanPham: String = "",
 
     @Column(name = "Price", nullable = false)
-    var giaBan: Double = 0.0,
+    var giaBan: BigDecimal = BigDecimal.ZERO,
 
     @Column(name = "CategoryID")
-    var maDanhMuc: Long? = null,
+    var maDanhMuc: Int? = null,
 
     @Column(name = "Description")
     var moTa: String? = null,
