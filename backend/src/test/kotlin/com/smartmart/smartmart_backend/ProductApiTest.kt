@@ -16,6 +16,7 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
+import java.math.BigDecimal
 
 @WebMvcTest(controllers = [ProductController::class, HealthController::class])
 @TestPropertySource(properties = ["DB_USERNAME=test", "DB_PASSWORD=test"])
@@ -39,13 +40,14 @@ class ProductApiTest {
     fun A1_getProducts_returnsListWithFields() {
         val sampleProduct = Product(
             productId = 1L,
-            categoryId = 1L,
+            categoryId = 1,
             sku = "TEST001",
             productName = "Nước suối 500ml",
             unit = "chai",
-            price = 5000.00,
+            price = BigDecimal("5000.00"),
             isActive = true
         )
+
         `when`(productRepository.findAllActive()).thenReturn(listOf(sampleProduct))
 
         mockMvc.perform(get("/api/products"))
@@ -69,7 +71,8 @@ class ProductApiTest {
     fun A3_getProducts_sqlFiltersActiveOnly() {
         `when`(productRepository.findAllActive()).thenReturn(emptyList())
 
-        mockMvc.perform(get("/api/products")).andExpect(status().isOk)
+        mockMvc.perform(get("/api/products"))
+            .andExpect(status().isOk)
 
         verify(productRepository).findAllActive()
     }

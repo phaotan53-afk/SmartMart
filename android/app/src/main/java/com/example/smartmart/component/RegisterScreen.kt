@@ -17,7 +17,7 @@ import com.example.smartmart.utils.UiState
 @Composable
 fun RegisterScreen(
     registerState: UiState<Boolean> = UiState.Idle,
-    onRegister: (String, String, String, String) -> Unit,
+    onRegister: (String, String, String, String, String) -> Unit,
     onNavigateToLogin: () -> Unit
 ) {
     var fullName by remember { mutableStateOf("") }
@@ -289,7 +289,8 @@ fun RegisterScreen(
                     fullName.trim(),
                     email.trim(),
                     phone.trim(),
-                    password
+                    password,
+                    confirmPassword
                 )
             },
             modifier = Modifier.fillMaxWidth(),
