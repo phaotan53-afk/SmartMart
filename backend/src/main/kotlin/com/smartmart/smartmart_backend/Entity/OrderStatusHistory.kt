@@ -19,13 +19,13 @@ class OrderStatusHistory(
     @JoinColumn(name = "ChangedByUserID")
     var changedByUser: User? = null,
 
-    @Column(name = "OldStatus", length = 30)
+    @Column(name = "OldStatus", length = 20)
     var oldStatus: String? = null,
 
-    @Column(name = "NewStatus", nullable = false, length = 30)
+    @Column(name = "NewStatus", nullable = false, length = 20)
     var newStatus: String = "PENDING",
 
-    @Column(name = "Note", columnDefinition = "NVARCHAR(255)")
+    @Column(name = "Note", columnDefinition = "NVARCHAR(500)")
     var note: String? = null,
 
     @Column(name = "ChangedAt", nullable = false)

@@ -26,7 +26,7 @@ class Order(
     @Column(name = "VoucherID")
     var voucherId: Long? = null,
 
-    @Column(name = "OrderStatus", nullable = false, length = 30)
+    @Column(name = "OrderStatus", nullable = false, length = 20)
     var orderStatus: String = "PENDING",
 
     @Column(name = "PaymentStatus", nullable = false, length = 30)
@@ -44,7 +44,7 @@ class Order(
     @Column(name = "TotalAmount", nullable = false, precision = 12, scale = 2)
     var totalAmount: BigDecimal,
 
-    @Column(name = "CustomerNote", columnDefinition = "NVARCHAR(MAX)")
+    @Column(name = "CustomerNote", columnDefinition = "NVARCHAR(500)")
     var customerNote: String? = null,
 
     @Column(name = "CreatedAt", nullable = false)
