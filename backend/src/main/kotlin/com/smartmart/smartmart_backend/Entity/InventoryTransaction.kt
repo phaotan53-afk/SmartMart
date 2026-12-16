@@ -16,16 +16,16 @@ class InventoryTransaction(
     var inventory: Inventory,
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "UserID")
-    var user: User? = null,
+    @JoinColumn(name = "UserID", nullable = false)
+    var user: User,
 
-    @Column(name = "TransactionType", nullable = false, length = 30)
+    @Column(name = "TransactionType", nullable = false, length = 20)
     var transactionType: String = "SALE",
 
     @Column(name = "QuantityChange", nullable = false)
     var quantityChange: Int,
 
-    @Column(name = "Note", columnDefinition = "NVARCHAR(255)")
+    @Column(name = "Note", columnDefinition = "NVARCHAR(300)")
     var note: String? = null,
 
     @Column(name = "CreatedAt", nullable = false)

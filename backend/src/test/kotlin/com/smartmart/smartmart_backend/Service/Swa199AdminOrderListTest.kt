@@ -1,0 +1,138 @@
+package com.smartmart.smartmart_backend.Service
+
+import com.smartmart.smartmart_backend.Entity.Order
+import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.DynamicTest.dynamicTest
+import org.junit.jupiter.api.DynamicTest
+import org.junit.jupiter.api.TestFactory
+import org.junit.jupiter.api.assertThrows
+import org.mockito.Mockito.*
+import org.springframework.data.domain.PageImpl
+import java.math.BigDecimal
+import java.util.stream.Stream
+
+class Swa199AdminOrderListTest {
+    private fun stubList(f: AdminOrderTestFixture, page: Int, size: Int, status: String?, rows: List<Order>, total: Long = rows.size.toLong()) {
+        val pageable = f.pageable(page, size)
+        val result = PageImpl(rows, pageable, total)
+        if (status.isNullOrBlank()) {
+            `when`(f.orderRepository.findAllByOrderByCreatedAtDesc(pageable)).thenReturn(result)
+        } else {
+            `when`(f.orderRepository.findByOrderStatusOrderByCreatedAtDesc(status.trim().uppercase(), pageable)).thenReturn(result)
+        }
+    }
+
+    @TestFactory
+    fun `SWA-199 distinct admin list scenarios`(): Stream<DynamicTest> = Stream.of(
+        dynamicTest("CONFIRMED status filter selects the status repository method") {
+            val f = AdminOrderTestFixture(); val order = f.order("CONFIRMED"); stubList(f, 0, 10, "CONFIRMED", listOf(order))
+            assertEquals(1L, f.service.getAdminOrders(0, 10, "CONFIRMED")["totalElements"])
+            verify(f.orderRepository).findByOrderStatusOrderByCreatedAtDesc("CONFIRMED", f.pageable())
+        },
+        dynamicTest("PREPARING status filter returns matching order") {
+            val f = AdminOrderTestFixture(); val order = f.order("PREPARING"); stubList(f, 0, 10, "PREPARING", listOf(order))
+            assertEquals("PREPARING", (f.service.getAdminOrders(0, 10, "PREPARING")["content"] as List<*>).let { (it[0] as com.smartmart.smartmart_backend.Dto.AdminOrderSummaryResponse).orderStatus })
+        },
+        dynamicTest("SHIPPING status filter returns matching order") {
+            val f = AdminOrderTestFixture(); val order = f.order("SHIPPING"); stubList(f, 0, 10, "SHIPPING", listOf(order))
+            assertEquals(1L, f.service.getAdminOrders(0, 10, "SHIPPING")["totalElements"])
+        },
+        dynamicTest("DELIVERED status filter returns matching order") {
+            val f = AdminOrderTestFixture(); val order = f.order("DELIVERED"); stubList(f, 0, 10, "DELIVERED", listOf(order))
+            assertEquals("DELIVERED", (f.service.getAdminOrders(0, 10, "DELIVERED")["content"] as List<com.smartmart.smartmart_backend.Dto.AdminOrderSummaryResponse>).single().orderStatus)
+        },
+        dynamicTest("CANCELLED status filter returns matching order") {
+            val f = AdminOrderTestFixture(); val order = f.order("CANCELLED"); stubList(f, 0, 10, "CANCELLED", listOf(order))
+            assertEquals(1L, f.service.getAdminOrders(0, 10, "CANCELLED")["totalElements"])
+        },
+        dynamicTest("REFUNDED status filter returns matching order") {
+            val f = AdminOrderTestFixture(); val order = f.order("REFUNDED"); stubList(f, 0, 10, "REFUNDED", listOf(order))
+            assertEquals("REFUNDED", (f.service.getAdminOrders(0, 10, "REFUNDED")["content"] as List<com.smartmart.smartmart_backend.Dto.AdminOrderSummaryResponse>).single().orderStatus)
+        },
+        dynamicTest("page index is reflected in paged response") {
+            val f = AdminOrderTestFixture(); stubList(f, 1, 5, null, emptyList(), 12)
+            val response = f.service.getAdminOrders(1, 5, null)
+            assertEquals(1, response["currentPage"]); assertEquals(3, response["totalPages"])
+            verify(f.orderRepository).findAllByOrderByCreatedAtDesc(f.pageable(1, 5))
+        },
+        dynamicTest("page size one is accepted and returned") {
+            val f = AdminOrderTestFixture(); stubList(f, 0, 1, null, emptyList(), 4)
+            assertEquals(1, f.service.getAdminOrders(0, 1, null)["size"])
+        },
+        dynamicTest("maximum supported page size is accepted") {
+            val f = AdminOrderTestFixture(); stubList(f, 0, 100, null, emptyList(), 0)
+            assertEquals(100, f.service.getAdminOrders(0, 100, null)["size"])
+        },
+        dynamicTest("negative page index is rejected before repository access") {
+            val f = AdminOrderTestFixture(); assertThrows<IllegalArgumentException> { f.service.getAdminOrders(-1, 10, null) }
+            verifyNoInteractions(f.orderRepository)
+        },
+        dynamicTest("zero page size is rejected") {
+            val f = AdminOrderTestFixture(); assertThrows<IllegalArgumentException> { f.service.getAdminOrders(0, 0, null) }
+            verifyNoInteractions(f.orderRepository)
+        },
+        dynamicTest("page size greater than one hundred is rejected") {
+            val f = AdminOrderTestFixture(); assertThrows<IllegalArgumentException> { f.service.getAdminOrders(0, 101, null) }
+            verifyNoInteractions(f.orderRepository)
+        },
+        dynamicTest("unknown status is rejected") {
+            val f = AdminOrderTestFixture(); assertThrows<IllegalArgumentException> { f.service.getAdminOrders(0, 10, "ARCHIVED") }
+            verifyNoInteractions(f.orderRepository)
+        },
+        dynamicTest("empty status string uses unfiltered query") {
+            val f = AdminOrderTestFixture(); stubList(f, 0, 10, null, emptyList())
+            assertTrue(f.service.getAdminOrders(0, 10, "")["empty"] as Boolean)
+            verify(f.orderRepository).findAllByOrderByCreatedAtDesc(f.pageable())
+        },
+        dynamicTest("whitespace status string uses unfiltered query") {
+            val f = AdminOrderTestFixture(); stubList(f, 0, 10, null, emptyList())
+            assertTrue(f.service.getAdminOrders(0, 10, "   ")["empty"] as Boolean)
+            verify(f.orderRepository).findAllByOrderByCreatedAtDesc(f.pageable())
+        },
+        dynamicTest("list summary includes customer identity") {
+            val f = AdminOrderTestFixture(); val order = f.order(); stubList(f, 0, 10, null, listOf(order))
+            val summary = (f.service.getAdminOrders(0, 10, null)["content"] as List<com.smartmart.smartmart_backend.Dto.AdminOrderSummaryResponse>).single()
+            assertEquals(f.customer.id, summary.customerId); assertEquals(f.customer.fullName, summary.customerName)
+            assertEquals(f.customer.email, summary.customerEmail)
+        },
+        dynamicTest("list summary falls back to order payment status") {
+            val f = AdminOrderTestFixture(); val order = f.order().apply { paymentStatus = "PAID" }; stubList(f, 0, 10, null, listOf(order))
+            assertEquals("PAID", (f.service.getAdminOrders(0, 10, null)["content"] as List<com.smartmart.smartmart_backend.Dto.AdminOrderSummaryResponse>).single().paymentStatus)
+        },
+        dynamicTest("list summary uses payment record status when available") {
+            val f = AdminOrderTestFixture(); val order = f.order(); stubList(f, 0, 10, null, listOf(order))
+            `when`(f.paymentRepository.findByOrder_OrderId(order.orderId!!)).thenReturn(
+                com.smartmart.smartmart_backend.Entity.Payment(order = order, amount = BigDecimal("100"), paymentStatus = "PAID")
+            )
+            val summary = (f.service.getAdminOrders(0, 10, null)["content"] as List<com.smartmart.smartmart_backend.Dto.AdminOrderSummaryResponse>).single()
+            assertEquals("PAID", summary.paymentStatus)
+        },
+        dynamicTest("list summary includes all order amount fields") {
+            val f = AdminOrderTestFixture(); val order = f.order().apply {
+                subtotal = BigDecimal("220.00"); discountAmount = BigDecimal("20.00"); shippingFee = BigDecimal("15.00"); totalAmount = BigDecimal("215.00")
+            }; stubList(f, 0, 10, null, listOf(order))
+            val summary = (f.service.getAdminOrders(0, 10, null)["content"] as List<com.smartmart.smartmart_backend.Dto.AdminOrderSummaryResponse>).single()
+            assertEquals(BigDecimal("220.00"), summary.subtotal); assertEquals(BigDecimal("20.00"), summary.discountAmount)
+            assertEquals(BigDecimal("15.00"), summary.shippingFee); assertEquals(BigDecimal("215.00"), summary.totalAmount)
+        },
+        dynamicTest("pageable sorts newest creation time first") {
+            val f = AdminOrderTestFixture(); stubList(f, 0, 10, null, emptyList())
+            f.service.getAdminOrders(0, 10, null)
+            assertEquals(org.springframework.data.domain.Sort.Direction.DESC, f.pageable().sort.getOrderFor("createdAt")?.direction)
+        },
+        dynamicTest("unfiltered page reports total pages") {
+            val f = AdminOrderTestFixture(); stubList(f, 0, 10, null, emptyList(), 25)
+            assertEquals(3, f.service.getAdminOrders(0, 10, null)["totalPages"])
+        },
+        dynamicTest("page metadata marks the first page") {
+            val f = AdminOrderTestFixture(); stubList(f, 0, 10, null, emptyList(), 15)
+            val response = f.service.getAdminOrders(0, 10, null)
+            assertEquals(true, response["first"]); assertEquals(false, response["last"])
+        },
+        dynamicTest("filtered status with no rows returns empty page") {
+            val f = AdminOrderTestFixture(); stubList(f, 0, 10, "DELIVERED", emptyList())
+            val response = f.service.getAdminOrders(0, 10, "DELIVERED")
+            assertEquals(true, response["empty"]); assertEquals(0L, response["totalElements"])
+        }
+    )
+}

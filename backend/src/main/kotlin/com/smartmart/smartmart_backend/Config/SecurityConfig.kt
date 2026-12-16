@@ -44,6 +44,8 @@ class SecurityConfig(
                     .requestMatchers("/api/auth/register", "/api/auth/login").permitAll()
                     .requestMatchers("/api/products/**", "/api/health", "/api/nhan/**").permitAll()
                     .requestMatchers("/api/auth/logout", "/api/users/**").authenticated()
+                    .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                    .requestMatchers("/api/vouchers/**").hasRole("CUSTOMER")
                     .requestMatchers("/api/cart/**", "/api/orders/**").hasRole("CUSTOMER")
                     .anyRequest().permitAll()
             }
