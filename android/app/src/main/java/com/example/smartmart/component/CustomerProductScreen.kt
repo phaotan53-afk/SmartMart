@@ -1,4 +1,3 @@
-
 package com.example.smartmart.component
 
 import android.util.Log
@@ -33,6 +32,7 @@ import com.example.smartmart.service.product.ProductApi
 import java.text.NumberFormat
 import java.util.Locale
 import kotlinx.coroutines.launch
+
 private val SmartGreen = Color(0xFF16A34A)
 private val DarkGreen = Color(0xFF15803D)
 private val ScreenBackground = Color(0xFFF8FAF9)
@@ -48,7 +48,8 @@ fun CustomerProductScreen(
     onAccountClick: () -> Unit,
     isLoggedIn: Boolean,
     onLoginRequired: () -> Unit,
-    onCartClick: () -> Unit = {}
+    onCartClick: () -> Unit = {},
+    onOrdersClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
 
@@ -204,6 +205,13 @@ fun CustomerProductScreen(
                 onCartClick = {
                     if (isLoggedIn) {
                         showCart = true
+                    } else {
+                        promptLogin()
+                    }
+                },
+                onOrdersClick = {
+                    if (isLoggedIn) {
+                        onOrdersClick()
                     } else {
                         promptLogin()
                     }
