@@ -1,4 +1,3 @@
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -41,7 +40,6 @@ android {
 }
 
 dependencies {
-
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
 
@@ -63,19 +61,14 @@ dependencies {
     implementation(libs.okhttp.logging)
     implementation(libs.datastore.preferences)
 
-    // UNIT TEST
-
+    // Unit tests
     testImplementation(libs.junit)
     testImplementation(libs.retrofit)
     testImplementation(libs.retrofit.gson)
     testImplementation(libs.okhttp)
-
-    // SPRINT 3: Unit Test CheckoutViewModel
-
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
 
-    // UI TEST
-
+    // Android UI tests
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
