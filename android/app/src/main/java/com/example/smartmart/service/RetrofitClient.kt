@@ -1,3 +1,4 @@
+
 package com.example.smartmart.service
 
 import android.content.Context
@@ -15,7 +16,9 @@ object RetrofitClient {
         val tokenManager = TokenManager(context)
 
         val logging = HttpLoggingInterceptor().apply {
-            level = HttpLoggingInterceptor.Level.NONE
+            // Chỉ ghi method, URL và mã HTTP.
+            // Không ghi nội dung request hoặc token.
+            level = HttpLoggingInterceptor.Level.BASIC
         }
 
         val okHttpClient = OkHttpClient.Builder()

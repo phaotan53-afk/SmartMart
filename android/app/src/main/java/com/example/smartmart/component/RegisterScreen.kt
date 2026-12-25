@@ -76,7 +76,7 @@ fun RegisterScreen(
             "Vui lòng xác nhận mật khẩu."
 
         (submitted || confirmPassword.isNotEmpty()) &&
-                password != confirmPassword ->
+                password.trim() != confirmPassword.trim() ->
             "Mật khẩu xác nhận không khớp."
 
         else -> null
@@ -276,7 +276,7 @@ fun RegisterScreen(
                             phone.trim().matches(Regex("^0[0-9]{9}$")) &&
                             password.isNotBlank() &&
                             confirmPassword.isNotBlank() &&
-                            password == confirmPassword
+                            password.trim() == confirmPassword.trim()
 
                 if (!isValid) {
                     showServerMessage = false

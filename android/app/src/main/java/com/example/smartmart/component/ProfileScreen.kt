@@ -1,20 +1,34 @@
-
-package com.example.smartmart.component
+﻿package com.example.smartmart.component
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.example.smartmart.utils.UiState
 import com.example.smartmart.model.UserProfile
+import com.example.smartmart.utils.UiState
 
+private val ProfileBrandGreen = Color(0xFF16A34A)
+
+/**
+ * Màn hình Thông tin cá nhân.
+ *
+ * Sprint 3:
+ * - ADMIN: Quản lý đơn hàng hệ thống.
+ * - CUSTOMER: Lịch sử mua hàng và Sổ địa chỉ.
+ *
+ * Các callback mới mặc định null để giữ tương thích với UI Test cũ.
+ */
 @Composable
 fun ProfileScreen(
     profileState: UiState<UserProfile>,
     onLoadProfile: () -> Unit,
     onLogout: () -> Unit,
-    onBackClick: () -> Unit = {}
+    onBackClick: () -> Unit = {},
+    onCustomerOrdersClick: (() -> Unit)? = null,
+    onAdminOrdersClick: (() -> Unit)? = null,
+    onAddressesClick: (() -> Unit)? = null
 ) {
     LaunchedEffect(Unit) {
         onLoadProfile()
@@ -26,7 +40,6 @@ fun ProfileScreen(
             .padding(24.dp)
     ) {
 
-        // Quay về trang chủ, không đăng xuất
         TextButton(
             onClick = onBackClick,
             contentPadding = PaddingValues(0.dp)
@@ -53,7 +66,51 @@ fun ProfileScreen(
             }
 
             is UiState.Success -> {
-                ProfileInformation(profile = profileState.data)
+                val profile = profileState.data
+
+                ProfileInformation(profile = profile)
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                if (profile.role.equals("ADMIN", ignoreCase = true)) {
+
+                    if (onAdminOrdersClick != null) {
+                        Button(
+                            onClick = onAdminOrdersClick,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = ProfileBrandGreen
+                            )
+                        ) {
+                            Text("Quản lý đơn hàng hệ thống")
+                        }
+                    }
+
+                } else if (profile.role.equals("CUSTOMER", ignoreCase = true)) {
+
+                    if (onCustomerOrdersClick != null) {
+                        Button(
+                            onClick = onCustomerOrdersClick,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = ProfileBrandGreen
+                            )
+                        ) {
+                            Text("Lịch sử mua hàng của tôi")
+                        }
+                    }
+
+                    if (onAddressesClick != null) {
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        OutlinedButton(
+                            onClick = onAddressesClick,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Sổ địa chỉ")
+                        }
+                    }
+                }
             }
 
             is UiState.Error -> {

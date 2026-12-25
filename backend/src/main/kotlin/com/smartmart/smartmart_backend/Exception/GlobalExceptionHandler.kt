@@ -9,9 +9,16 @@ import org.springframework.web.bind.annotation.RestControllerAdvice
 
 class DuplicateResourceException(message: String) : RuntimeException(message)
 class UnauthorizedException(message: String) : RuntimeException(message)
+class ResourceNotFoundException(message: String) : RuntimeException(message)
 
 @RestControllerAdvice
 class GlobalExceptionHandler {
+
+    @ExceptionHandler(ResourceNotFoundException::class)
+    fun handleNotFound(ex: ResourceNotFoundException): ResponseEntity<ApiResponse<Any>> =
+        ResponseEntity.status(HttpStatus.NOT_FOUND).body(
+            ApiResponse(success = false, message = ex.message ?: "Không tìm thấy dữ liệu", data = null)
+        )
 
     @ExceptionHandler(IllegalArgumentException::class)
     fun handleBadRequest(ex: IllegalArgumentException): ResponseEntity<ApiResponse<Any>> {
