@@ -22,9 +22,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import com.example.smartmart.model.CartItemResponse
 import com.example.smartmart.model.CartResponse
+import com.example.smartmart.repository.AddressRepository
 import com.example.smartmart.repository.CartRepository
 import com.example.smartmart.repository.CheckoutRepository
 import com.example.smartmart.service.RetrofitClient
+import com.example.smartmart.service.address.AddressApiService
 import com.example.smartmart.service.cart.CartApiService
 import com.example.smartmart.service.checkout.CheckoutApiService
 import com.example.smartmart.viewmodel.CheckoutViewModel
@@ -48,10 +50,14 @@ fun CustomerCartScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    val repository = remember {
+    // Dùng chung một Retrofit cho Cart, Checkout và Address.
+    val retrofit = remember(context) {
+        RetrofitClient.create(context.applicationContext)
+    }
+
+    val repository = remember(retrofit) {
         CartRepository(
-            RetrofitClient.create(context)
-                .create(CartApiService::class.java)
+            retrofit.create(CartApiService::class.java)
         )
     }
 
@@ -92,7 +98,7 @@ fun CustomerCartScreen(
     // Khởi tạo CheckoutViewModel
     // ==========================================
 
-    val checkoutFactory = remember(context) {
+    val checkoutFactory = remember(retrofit) {
         object : ViewModelProvider.Factory {
 
             @Suppress("UNCHECKED_CAST")
@@ -104,12 +110,21 @@ fun CustomerCartScreen(
                     modelClass == CheckoutViewModel::class.java
                 )
 
-                return CheckoutViewModel(
-                    CheckoutRepository(
-                        RetrofitClient
-                            .create(context.applicationContext)
-                            .create(CheckoutApiService::class.java)
+                val checkoutRepository = CheckoutRepository(
+                    retrofit.create(
+                        CheckoutApiService::class.java
                     )
+                )
+
+                val addressRepository = AddressRepository(
+                    retrofit.create(
+                        AddressApiService::class.java
+                    )
+                )
+
+                return CheckoutViewModel(
+                    repository = checkoutRepository,
+                    addressRepository = addressRepository
                 ) as T
             }
         }

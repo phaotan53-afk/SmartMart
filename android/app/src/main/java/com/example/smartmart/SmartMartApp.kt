@@ -1,4 +1,4 @@
-package com.example.smartmart
+﻿package com.example.smartmart
 
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -23,6 +23,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 
+import com.example.smartmart.component.AddressBookScreen
 import com.example.smartmart.component.AdminOrderDetailScreen
 import com.example.smartmart.component.AdminOrderListScreen
 import com.example.smartmart.component.CustomerBottomBar
@@ -35,16 +36,19 @@ import com.example.smartmart.component.ProfileScreen
 import com.example.smartmart.component.RegisterScreen
 import com.example.smartmart.component.WarehouseProductScreen
 import com.example.smartmart.local.TokenManager
+import com.example.smartmart.repository.AddressRepository
 import com.example.smartmart.repository.AdminOrderRepository
 import com.example.smartmart.repository.AuthRepository
 import com.example.smartmart.repository.OrderRepository
 import com.example.smartmart.repository.UserRepository
+import com.example.smartmart.service.address.AddressApiService
 import com.example.smartmart.service.AuthApiService
 import com.example.smartmart.service.RetrofitClient
 import com.example.smartmart.service.UserApiService
 import com.example.smartmart.service.order.AdminOrderApiService
 import com.example.smartmart.service.order.OrderApiService
 import com.example.smartmart.utils.UiState
+import com.example.smartmart.viewmodel.AddressViewModel
 import com.example.smartmart.viewmodel.AdminOrderViewModel
 import com.example.smartmart.viewmodel.AuthViewModel
 import com.example.smartmart.viewmodel.CustomerOrderViewModel
@@ -74,6 +78,7 @@ private enum class AppScreen {
     LOGIN,
     REGISTER,
     PROFILE,
+    ADDRESS_BOOK,
     CUSTOMER_ORDERS,
     CUSTOMER_ORDER_DETAIL,
     CUSTOMER_ORDER_STATUS,
@@ -165,6 +170,22 @@ fun SmartMartApp() {
 
         ViewModelProvider(activity, factory)[AdminOrderViewModel::class.java]
     }
+    // Khởi tạo ViewModel quản lý sổ địa chỉ khách hàng
+    val addressViewModel = remember(activity) {
+        val factory = object : ViewModelProvider.Factory {
+
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                return AddressViewModel(
+                    AddressRepository(
+                        retrofit.create(AddressApiService::class.java)
+                    )
+                ) as T
+            }
+        }
+
+        ViewModelProvider(activity, factory)[AddressViewModel::class.java]
+    }
 
     // ==========================================
     // OBSERVE VIEWMODEL STATES
@@ -175,6 +196,7 @@ fun SmartMartApp() {
     val logoutState by authViewModel.logoutState.collectAsState()
 
     val profileState by profileViewModel.profileState.collectAsState()
+    val addressState by addressViewModel.state.collectAsState()
 
     val token by tokenManager.token.collectAsState(initial = null)
 
@@ -358,6 +380,7 @@ fun SmartMartApp() {
                         AppScreen.CUSTOMER
                     }
                 }
+                AppScreen.ADDRESS_BOOK -> AppScreen.PROFILE
 
                 AppScreen.PROFILE,
                 AppScreen.CUSTOMER_ORDERS -> AppScreen.CUSTOMER
@@ -412,7 +435,8 @@ fun SmartMartApp() {
                             currentScreen = AppScreen.ADMIN_ORDERS
                         }
                     }
-                }
+                },
+
             )
         }
 
@@ -701,10 +725,33 @@ fun SmartMartApp() {
                         adminOrderViewModel.loadAdminOrders(page = 0)
                         currentScreen = AppScreen.ADMIN_ORDERS
                     }
+                },
+
+                onAddressesClick = {
+                    if (!isBusy) {
+                        currentScreen = AppScreen.ADDRESS_BOOK
+                    }
+                }
+            )
+        }
+
+        AppScreen.ADDRESS_BOOK -> {
+            AddressBookScreen(
+                addressState = addressState,
+                onLoadAddresses = {
+                    addressViewModel.loadAddresses()
+                },
+                onCreateAddress = addressViewModel::createAddress,
+                onUpdateAddress = addressViewModel::updateAddress,
+                onDeleteAddress = addressViewModel::deleteAddress,
+                onSetDefaultAddress = addressViewModel::setDefaultAddress,
+                onBackClick = {
+                    currentScreen = AppScreen.PROFILE
                 }
             )
         }
     }
+
 
     // ==========================================
     // LOGOUT STATE DIALOG
@@ -1032,3 +1079,9 @@ private fun DemoRoleCard(
         }
     }
 }
+
+
+
+
+
+

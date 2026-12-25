@@ -1,13 +1,12 @@
+
 package com.smartmart.smartmart_backend.Service
 
 import com.smartmart.smartmart_backend.Entity.*
 import com.smartmart.smartmart_backend.Repository.*
 import org.mockito.Mockito.*
 import org.springframework.data.domain.PageRequest
-import org.springframework.data.domain.Sort
 import java.math.BigDecimal
 import java.time.LocalDateTime
-import java.util.Optional
 
 internal class VoucherTestFixture {
     val voucherRepository = mock(VoucherRepository::class.java)
@@ -60,6 +59,7 @@ internal class AdminOrderTestFixture {
     val voucherRepository = mock(VoucherRepository::class.java)
     val redemptionRepository = mock(VoucherRedemptionRepository::class.java)
     val voucherService = mock(VoucherService::class.java)
+
     val service = OrderService(
         userRepository, addressRepository, cartRepository, cartItemRepository, inventoryRepository,
         inventoryTransactionRepository, orderRepository, orderItemRepository, paymentRepository,
@@ -90,12 +90,10 @@ internal class AdminOrderTestFixture {
     }
 
     fun stubOrder(order: Order) {
-        `when`(orderRepository.findById(order.orderId!!)).thenReturn(Optional.of(order))
+        `when`(orderRepository.findById(order.orderId!!)).thenReturn(java.util.Optional.of(order))
         `when`(orderRepository.findByOrderIdForUpdate(order.orderId!!)).thenReturn(order)
         `when`(paymentRepository.findByOrder_OrderId(order.orderId!!)).thenReturn(null)
     }
 
-    fun pageable(page: Int = 0, size: Int = 10) = PageRequest.of(
-        page, size, Sort.by(Sort.Direction.DESC, "createdAt")
-    )
+    fun pageable(page: Int = 0, size: Int = 10) = PageRequest.of(page, size)
 }

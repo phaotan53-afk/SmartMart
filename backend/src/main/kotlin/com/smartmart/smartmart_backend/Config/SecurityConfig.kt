@@ -1,3 +1,4 @@
+
 package com.smartmart.smartmart_backend.Config
 
 import com.fasterxml.jackson.databind.ObjectMapper
@@ -26,30 +27,56 @@ class SecurityConfig(
     fun securityFilterChain(http: HttpSecurity): SecurityFilterChain {
         http
             .csrf { it.disable() }
-            .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
+            .sessionManagement {
+                it.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+            }
             .exceptionHandling { handling ->
                 handling.authenticationEntryPoint { _, response, _ ->
                     response.contentType = "application/json;charset=UTF-8"
                     response.status = HttpServletResponse.SC_UNAUTHORIZED
+
                     val apiResponse = ApiResponse<Nothing>(
                         success = false,
                         message = "Bạn cần đăng nhập để thực hiện chức năng này"
                     )
+
                     val json = ObjectMapper().writeValueAsString(apiResponse)
                     response.writer.write(json)
                 }
             }
             .authorizeHttpRequests { auth ->
                 auth
-                    .requestMatchers("/api/auth/register", "/api/auth/login").permitAll()
-                    .requestMatchers("/api/products/**", "/api/health", "/api/nhan/**").permitAll()
-                    .requestMatchers("/api/auth/logout", "/api/users/**").authenticated()
+                    .requestMatchers(
+                        "/api/auth/register",
+                        "/api/auth/login"
+                    ).permitAll()
+
+                    .requestMatchers(
+                        "/api/products/**",
+                        "/api/health",
+                        "/api/nhan/**"
+                    ).permitAll()
+
+                    .requestMatchers(
+                        "/api/auth/logout",
+                        "/api/users/**"
+                    ).authenticated()
+
                     .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                    .requestMatchers("/api/vouchers/**").hasRole("CUSTOMER")
-                    .requestMatchers("/api/cart/**", "/api/orders/**").hasRole("CUSTOMER")
+
+                    .requestMatchers(
+                        "/api/vouchers/**",
+                        "/api/cart/**",
+                        "/api/orders/**",
+                        "/api/addresses/**"
+                    ).hasRole("CUSTOMER")
+
                     .anyRequest().permitAll()
             }
-            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter::class.java)
+            .addFilterBefore(
+                jwtAuthenticationFilter,
+                UsernamePasswordAuthenticationFilter::class.java
+            )
 
         return http.build()
     }

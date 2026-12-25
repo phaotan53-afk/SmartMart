@@ -69,6 +69,7 @@ fun CheckoutScreen(
         onRecipientChange = viewModel::setRecipient,
         onPhoneChange = viewModel::setPhone,
         onAddressChange = viewModel::setAddress,
+        onAddressSelected = viewModel::selectAddress,
         onNoteChange = viewModel::setNote,
         onVoucherChange = viewModel::setVoucher,
         onApplyVoucher = viewModel::applyVoucher,
@@ -84,7 +85,6 @@ fun CheckoutScreen(
     )
 
     if (confirmOrder) {
-
         AlertDialog(
             onDismissRequest = {
                 confirmOrder = false
@@ -95,11 +95,26 @@ fun CheckoutScreen(
             },
 
             text = {
+                val selectedAddress = state.selectedAddress
+
                 Text(
-                    "Người nhận: ${state.recipientName}\n" +
-                            "Địa chỉ: ${state.address}\n" +
-                            "Tạm tính sau giảm: ${checkoutMoney(state.total)}\n" +
-                            "Bạn có muốn đặt hàng không?"
+                    "Người nhận: ${
+                        selectedAddress?.recipientName
+                            ?: state.recipientName
+                    }\n" +
+                    "Số điện thoại: ${
+                        selectedAddress?.phone
+                            ?: state.phone
+                    }\n" +
+                    "Địa chỉ: ${
+                        selectedAddress?.fullAddress
+                            ?: state.address
+                    }\n" +
+                    "Tạm tính: ${checkoutMoney(state.cart.subtotal)}\n" +
+                    "Giảm giá: ${checkoutMoney(state.discount.negate())}\n" +
+                    "Phí giao hàng: ${checkoutMoney(state.shippingFee)}\n" +
+                    "Tổng thanh toán: ${checkoutMoney(state.total)}\n" +
+                    "Bạn có muốn đặt hàng không?"
                 )
             },
 
@@ -138,6 +153,7 @@ fun CheckoutContent(
     onRecipientChange: (String) -> Unit = {},
     onPhoneChange: (String) -> Unit = {},
     onAddressChange: (String) -> Unit = {},
+    onAddressSelected: (Long) -> Unit = {},
     onNoteChange: (String) -> Unit = {},
     onVoucherChange: (String) -> Unit = {},
     onApplyVoucher: () -> Unit = {},
@@ -145,7 +161,6 @@ fun CheckoutContent(
     onPlaceOrder: () -> Unit = {},
     onOrderFinished: () -> Unit = {}
 ) {
-
     val order = state.order
 
     Scaffold(
@@ -177,7 +192,6 @@ fun CheckoutContent(
 
         bottomBar = {
             if (order == null) {
-
                 Surface(
                     color = Color.White,
                     shadowElevation = 5.dp
@@ -192,9 +206,8 @@ fun CheckoutContent(
                         verticalArrangement =
                             Arrangement.spacedBy(8.dp)
                     ) {
-
                         MoneyRow(
-                            label = "Tạm tính sau giảm",
+                            label = "Tổng thanh toán",
                             amount = state.total,
                             emphasized = true
                         )
@@ -211,7 +224,8 @@ fun CheckoutContent(
                             onClick = onPlaceOrder,
 
                             enabled = !state.busy &&
-                                    state.cart.items.isNotEmpty(),
+                                    state.cart.items.isNotEmpty() &&
+                                    state.selectedAddressId != null,
 
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -223,21 +237,17 @@ fun CheckoutContent(
                                 containerColor = CheckoutGreen
                             )
                         ) {
-
                             if (state.placingOrder) {
-
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(20.dp),
-                                    color = CheckoutGreen,
+                                    color = Color.White,
                                     strokeWidth = 2.dp
                                 )
 
                                 Spacer(Modifier.width(8.dp))
 
                                 Text("Đang đặt hàng...")
-
                             } else {
-
                                 Text(
                                     text = "Xác nhận đặt hàng",
                                     fontWeight = FontWeight.Bold
@@ -251,7 +261,6 @@ fun CheckoutContent(
     ) { padding ->
 
         if (order != null) {
-
             // Giao diện đặt hàng thành công
 
             Column(
@@ -266,7 +275,6 @@ fun CheckoutContent(
                 verticalArrangement =
                     Arrangement.Center
             ) {
-
                 Text(
                     text = "✓",
                     fontSize = 60.sp,
@@ -287,12 +295,12 @@ fun CheckoutContent(
                     color = CheckoutDark
                 )
 
-                Text(
-                    text = "Tổng tiền: ${
-                        checkoutMoney(order.total ?: state.total)
-                    }",
-                    color = CheckoutGreen
-                )
+Text(
+    text = "Tổng tiền: ${
+        checkoutMoney(order.totalAmount ?: state.grandTotal)
+    }",
+    color = CheckoutGreen
+)
 
                 Spacer(Modifier.height(20.dp))
 
@@ -305,9 +313,7 @@ fun CheckoutContent(
                     Text("Tiếp tục mua sắm")
                 }
             }
-
         } else {
-
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -318,40 +324,195 @@ fun CheckoutContent(
                 verticalArrangement =
                     Arrangement.spacedBy(14.dp)
             ) {
-
                 Text(
                     text = "Kiểm tra thông tin trước khi đặt hàng",
                     color = CheckoutGray,
                     fontSize = 13.sp
                 )
 
-                // SWA-24: Thông tin nhận hàng
+                // Địa chỉ giao hàng đã lưu
 
-                CheckoutCard("Thông tin nhận hàng") {
+                CheckoutCard("Địa chỉ nhận hàng") {
 
-                    CheckoutField(
-                        value = state.recipientName,
-                        onChange = onRecipientChange,
-                        label = "Họ và tên người nhận",
-                        enabled = !state.busy
-                    )
+                    if (state.loadingAddresses) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement =
+                                Arrangement.Center,
+                            verticalAlignment =
+                                Alignment.CenterVertically
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(22.dp),
+                                color = CheckoutGreen,
+                                strokeWidth = 2.dp
+                            )
 
-                    CheckoutField(
-                        value = state.phone,
-                        onChange = onPhoneChange,
-                        label = "Số điện thoại",
-                        enabled = !state.busy,
-                        keyboardType = KeyboardType.Phone
-                    )
+                            Spacer(Modifier.width(10.dp))
 
-                    CheckoutField(
-                        value = state.address,
-                        onChange = onAddressChange,
-                        label = "Địa chỉ nhận hàng",
-                        enabled = !state.busy,
-                        multiline = true
-                    )
+                            Text(
+                                "Đang tải địa chỉ...",
+                                color = CheckoutGray,
+                                fontSize = 13.sp
+                            )
+                        }
+                    }
 
+                    state.addressError?.let { message ->
+                        Text(
+                            text = message,
+                            color = MaterialTheme.colorScheme.error,
+                            fontSize = 13.sp
+                        )
+                    }
+
+                    if (
+                        !state.loadingAddresses &&
+                        state.addresses.isEmpty()
+                    ) {
+                        Text(
+                            text = "Bạn chưa có địa chỉ giao hàng đã lưu.",
+                            color = CheckoutGray,
+                            fontSize = 13.sp
+                        )
+
+                        Text(
+                            text = "Vui lòng thêm địa chỉ trong mục Sổ địa chỉ trước khi đặt hàng.",
+                            color = CheckoutGray,
+                            fontSize = 12.sp
+                        )
+                    }
+
+                    state.addresses.forEach { address ->
+
+                        val selected =
+                            state.selectedAddressId == address.addressId
+
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+
+                            onClick = {
+                                if (!state.busy) {
+                                    onAddressSelected(address.addressId)
+                                }
+                            },
+
+                            enabled = !state.busy,
+
+                            shape = RoundedCornerShape(12.dp),
+
+                            colors = CardDefaults.cardColors(
+                                containerColor = if (selected) {
+                                    Color(0xFFF0FDF4)
+                                } else {
+                                    Color.White
+                                }
+                            ),
+
+                            border = androidx.compose.foundation.BorderStroke(
+                                width = if (selected) 1.5.dp else 1.dp,
+                                color = if (selected) {
+                                    CheckoutGreen
+                                } else {
+                                    Color(0xFFE2E8F0)
+                                }
+                            )
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(12.dp),
+
+                                verticalAlignment =
+                                    Alignment.CenterVertically
+                            ) {
+                                RadioButton(
+                                    selected = selected,
+
+                                    onClick = {
+                                        if (!state.busy) {
+                                            onAddressSelected(
+                                                address.addressId
+                                            )
+                                        }
+                                    },
+
+                                    enabled = !state.busy,
+
+                                    colors = RadioButtonDefaults.colors(
+                                        selectedColor = CheckoutGreen
+                                    )
+                                )
+
+                                Spacer(Modifier.width(8.dp))
+
+                                Column(
+                                    modifier = Modifier.weight(1f),
+
+                                    verticalArrangement =
+                                        Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment =
+                                            Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = address.recipientName,
+                                            fontWeight = FontWeight.Bold,
+                                            color = CheckoutDark
+                                        )
+
+                                        if (address.isDefault) {
+                                            Spacer(Modifier.width(8.dp))
+
+                                            Surface(
+                                                color = Color(0xFFDCFCE7),
+                                                shape = RoundedCornerShape(6.dp)
+                                            ) {
+                                                Text(
+                                                    text = "Mặc định",
+                                                    modifier = Modifier.padding(
+                                                        horizontal = 7.dp,
+                                                        vertical = 3.dp
+                                                    ),
+                                                    color = Color(0xFF15803D),
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.SemiBold
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    Text(
+                                        text = address.phone,
+                                        color = CheckoutGray,
+                                        fontSize = 13.sp
+                                    )
+
+                                    Text(
+                                        text = address.fullAddress,
+                                        color = CheckoutDark,
+                                        fontSize = 13.sp
+                                    )
+
+                                    if (selected) {
+                                        Text(
+                                            text = "Đang chọn địa chỉ này",
+                                            color = CheckoutGreen,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Ghi chú đơn hàng
+
+                CheckoutCard("Ghi chú đơn hàng") {
                     CheckoutField(
                         value = state.note,
                         onChange = onNoteChange,
@@ -379,11 +540,9 @@ fun CheckoutContent(
                             horizontalArrangement =
                                 Arrangement.spacedBy(8.dp)
                         ) {
-
                             Column(
                                 modifier = Modifier.weight(1f)
                             ) {
-
                                 Text(
                                     text = item.productName,
                                     fontWeight = FontWeight.SemiBold,
@@ -421,7 +580,7 @@ fun CheckoutContent(
                     }
                 }
 
-                // SWA-71 và SWA-72: Voucher
+                // Voucher
 
                 CheckoutCard("Mã giảm giá") {
 
@@ -436,7 +595,6 @@ fun CheckoutContent(
                         horizontalArrangement =
                             Arrangement.spacedBy(8.dp)
                     ) {
-
                         Button(
                             onClick = onApplyVoucher,
 
@@ -457,7 +615,6 @@ fun CheckoutContent(
                         }
 
                         if (state.voucherInput.isNotEmpty()) {
-
                             OutlinedButton(
                                 onClick = onRemoveVoucher,
                                 enabled = !state.busy
@@ -468,7 +625,6 @@ fun CheckoutContent(
                     }
 
                     state.voucherMessage?.let {
-
                         Text(
                             text = it,
 
@@ -497,12 +653,17 @@ fun CheckoutContent(
                         amount = state.discount.negate()
                     )
 
+                    MoneyRow(
+                        label = "Phí giao hàng",
+                        amount = state.shippingFee
+                    )
+
                     HorizontalDivider(
                         color = Color(0xFFE5E7EB)
                     )
 
                     MoneyRow(
-                        label = "Tạm tính sau giảm",
+                        label = "Tổng thanh toán",
                         amount = state.total,
                         emphasized = true
                     )
@@ -523,7 +684,6 @@ private fun CheckoutCard(
     title: String,
     content: @Composable ColumnScope.() -> Unit
 ) {
-
     Card(
         modifier = Modifier.fillMaxWidth(),
 
@@ -533,14 +693,12 @@ private fun CheckoutCard(
 
         shape = RoundedCornerShape(16.dp)
     ) {
-
         Column(
             modifier = Modifier.padding(16.dp),
 
             verticalArrangement =
                 Arrangement.spacedBy(10.dp)
         ) {
-
             Text(
                 text = title,
                 fontSize = 17.sp,
@@ -562,7 +720,6 @@ private fun CheckoutField(
     keyboardType: KeyboardType = KeyboardType.Text,
     multiline: Boolean = false
 ) {
-
     OutlinedTextField(
         value = value,
 
@@ -601,14 +758,12 @@ private fun MoneyRow(
     amount: BigDecimal,
     emphasized: Boolean = false
 ) {
-
     Row(
         modifier = Modifier.fillMaxWidth(),
 
         horizontalArrangement =
             Arrangement.SpaceBetween
     ) {
-
         Text(
             text = label,
             color = CheckoutDark,
@@ -643,7 +798,7 @@ private fun checkoutMoney(
         )
         .format(value) + " đ"
 
-// Preview: Xem giao diện mà không cần Backend
+// Preview
 
 @Preview(
     showBackground = true,
@@ -654,7 +809,6 @@ private fun checkoutMoney(
 private fun CheckoutPreview() {
 
     val sampleCart = CartResponse(
-
         items = listOf(
             CartItemResponse(
                 productId = 1L,
@@ -676,7 +830,7 @@ private fun CheckoutPreview() {
         dynamicColor = false
     ) {
         CheckoutContent(
-            CheckoutUiState(cart = sampleCart)
+            state = CheckoutUiState(cart = sampleCart)
         )
     }
 }

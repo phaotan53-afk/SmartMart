@@ -1,4 +1,3 @@
-
 package com.example.smartmart
 
 import androidx.lifecycle.viewModelScope
@@ -137,11 +136,8 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test01_validCart() {
-
         assertNull(
-            CheckoutValidator.validateCart(
-                sampleCart()
-            )
+            CheckoutValidator.validateCart(sampleCart())
         )
     }
 
@@ -149,12 +145,9 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test02_emptyCart() {
-
         assertEquals(
             "Giỏ hàng đang trống.",
-            CheckoutValidator.validateCart(
-                CartResponse()
-            )
+            CheckoutValidator.validateCart(CartResponse())
         )
     }
 
@@ -162,7 +155,6 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test03_negativeSubtotal() {
-
         val cart = sampleCart().copy(
             subtotal = money("-10000")
         )
@@ -177,7 +169,6 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test04_zeroQuantity() {
-
         val cart = sampleCart(
             sampleItem(quantity = 0)
         )
@@ -192,7 +183,6 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test05_negativeQuantity() {
-
         val cart = sampleCart(
             sampleItem(quantity = -1)
         ).copy(
@@ -209,16 +199,13 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test06_negativeProductPrice() {
-
         val item = sampleItem().copy(
             price = money("-1000")
         )
 
         assertEquals(
             "Thông tin sản phẩm trong giỏ không hợp lệ.",
-            CheckoutValidator.validateCart(
-                sampleCart(item)
-            )
+            CheckoutValidator.validateCart(sampleCart(item))
         )
     }
 
@@ -226,12 +213,8 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test07_quantityExceedsStock() {
-
         val cart = sampleCart(
-            sampleItem(
-                quantity = 61,
-                stock = 60
-            )
+            sampleItem(quantity = 61, stock = 60)
         )
 
         assertEquals(
@@ -244,12 +227,8 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test08_quantityEqualsStock() {
-
         val cart = sampleCart(
-            sampleItem(
-                quantity = 60,
-                stock = 60
-            )
+            sampleItem(quantity = 60, stock = 60)
         )
 
         assertNull(
@@ -261,33 +240,26 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test09_outOfStock() {
-
         val item = sampleItem().copy(
             stockStatus = "OUT_OF_STOCK"
         )
 
         assertNotNull(
-            CheckoutValidator.validateCart(
-                sampleCart(item)
-            )
+            CheckoutValidator.validateCart(sampleCart(item))
         )
     }
 
     // TEST 10: Sản phẩm có giá bằng 0
-    // Theo Validator hiện tại, giá 0 được chấp nhận
 
     @Test
     fun test10_zeroProductPrice() {
-
         val item = sampleItem().copy(
             price = money("0"),
             lineTotal = money("0")
         )
 
         assertNull(
-            CheckoutValidator.validateCart(
-                sampleCart(item)
-            )
+            CheckoutValidator.validateCart(sampleCart(item))
         )
     }
 
@@ -301,11 +273,8 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test11_validShippingInformation() {
-
         assertNull(
-            CheckoutValidator.validateShipping(
-                shippingRequest()
-            )
+            CheckoutValidator.validateShipping(shippingRequest())
         )
     }
 
@@ -313,7 +282,6 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test12_emptyRecipientName() {
-
         val request = shippingRequest().copy(
             recipientName = ""
         )
@@ -328,7 +296,6 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test13_blankRecipientName() {
-
         val request = shippingRequest().copy(
             recipientName = "    "
         )
@@ -343,7 +310,6 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test14_shortPhoneNumber() {
-
         val request = shippingRequest().copy(
             phone = "12345"
         )
@@ -358,7 +324,6 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test15_longPhoneNumber() {
-
         val request = shippingRequest().copy(
             phone = "09012345678999"
         )
@@ -372,7 +337,6 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test16_phoneContainsLetters() {
-
         val request = shippingRequest().copy(
             phone = "090ABC4567"
         )
@@ -386,7 +350,6 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test17_internationalPhoneNumber() {
-
         val request = shippingRequest().copy(
             phone = "+84901234567"
         )
@@ -400,7 +363,6 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test18_emptyAddress() {
-
         val request = shippingRequest().copy(
             address = ""
         )
@@ -415,7 +377,6 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test19_blankAddress() {
-
         val request = shippingRequest().copy(
             address = "    "
         )
@@ -430,7 +391,6 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test20_optionalNote() {
-
         val request = shippingRequest().copy(
             note = ""
         )
@@ -450,7 +410,6 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test21_validVoucherQuote() {
-
         assertTrue(
             CheckoutValidator.isValidQuote(
                 sampleQuote(),
@@ -463,7 +422,6 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test22_emptyVoucherCode() {
-
         val quote = sampleQuote().copy(
             code = ""
         )
@@ -480,7 +438,6 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test23_nullVoucherCode() {
-
         val quote = sampleQuote().copy(
             code = null
         )
@@ -497,7 +454,6 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test24_nullSubtotal() {
-
         val quote = sampleQuote().copy(
             subtotal = null
         )
@@ -514,7 +470,6 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test25_nullDiscount() {
-
         val quote = sampleQuote().copy(
             discount = null
         )
@@ -531,7 +486,6 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test26_nullTotal() {
-
         val quote = sampleQuote().copy(
             total = null
         )
@@ -548,7 +502,6 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test27_incorrectSubtotal() {
-
         val quote = sampleQuote().copy(
             subtotal = money("100000")
         )
@@ -565,7 +518,6 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test28_negativeDiscount() {
-
         val quote = sampleQuote().copy(
             discount = money("-1000")
         )
@@ -582,7 +534,6 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test29_discountExceedsSubtotal() {
-
         val quote = sampleQuote().copy(
             discount = money("150000")
         )
@@ -599,7 +550,6 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test30_incorrectTotalAfterDiscount() {
-
         val quote = sampleQuote().copy(
             total = money("100000")
         )
@@ -623,9 +573,7 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test31_emptyVoucherInput() {
-
         prepareViewModel()
-
         applyVoucher("")
 
         val state = viewModel.state.value
@@ -646,15 +594,12 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test32_applyPercentVoucher() {
-
         prepareViewModel()
-
         applyVoucher("WELCOME10")
 
         val state = viewModel.state.value
 
         assertNotNull(state.voucher)
-
         assertFalse(state.voucherError)
 
         assertMoney("12800", state.discount)
@@ -670,9 +615,7 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test33_applyFixedAmountVoucher() {
-
         prepareViewModel()
-
         applyVoucher("SAVE20000")
 
         val state = viewModel.state.value
@@ -689,15 +632,12 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test34_invalidVoucher() {
-
         prepareViewModel()
-
         applyVoucher("ABC123")
 
         val state = viewModel.state.value
 
         assertTrue(state.voucherError)
-
         assertNull(state.voucher)
 
         assertEquals(
@@ -706,7 +646,6 @@ class Sprint3CheckoutUnitTest {
         )
 
         assertEquals(0, repository.applyCalls)
-
         assertMoney("128000", state.total)
     }
 
@@ -714,9 +653,7 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test35_expiredVoucher() {
-
         prepareViewModel()
-
         applyVoucher("EXPIRED")
 
         val state = viewModel.state.value
@@ -729,7 +666,6 @@ class Sprint3CheckoutUnitTest {
         )
 
         assertNull(state.voucher)
-
         assertEquals(0, repository.applyCalls)
     }
 
@@ -737,7 +673,6 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test36_minimumOrderNotReached() {
-
         prepareViewModel(
             cart = sampleCart(
                 sampleItem(quantity = 1)
@@ -756,9 +691,7 @@ class Sprint3CheckoutUnitTest {
         )
 
         assertNull(state.voucher)
-
         assertEquals(0, repository.applyCalls)
-
         assertMoney("32000", state.total)
     }
 
@@ -766,9 +699,7 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test37_removeVoucher() {
-
         prepareViewModel()
-
         applyVoucher("WELCOME10")
 
         assertMoney(
@@ -781,13 +712,10 @@ class Sprint3CheckoutUnitTest {
         val state = viewModel.state.value
 
         assertNull(state.voucher)
-
         assertEquals("", state.voucherInput)
-
         assertNull(state.voucherMessage)
 
         assertMoney("0", state.discount)
-
         assertMoney("128000", state.total)
     }
 
@@ -795,16 +723,12 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test38_changeAppliedVoucher() {
-
         prepareViewModel()
-
         applyVoucher("WELCOME10")
 
         viewModel.setVoucher("SAVE20000")
 
-        assertNull(
-            viewModel.state.value.voucher
-        )
+        assertNull(viewModel.state.value.voucher)
 
         assertMoney(
             "128000",
@@ -812,7 +736,6 @@ class Sprint3CheckoutUnitTest {
         )
 
         viewModel.applyVoucher()
-
         dispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(
@@ -830,9 +753,7 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test39_rejectInvalidVoucherQuote() {
-
         prepareViewModel()
-
         repository.badQuote = true
 
         applyVoucher("WELCOME10")
@@ -840,11 +761,9 @@ class Sprint3CheckoutUnitTest {
         val state = viewModel.state.value
 
         assertTrue(state.voucherError)
-
         assertNull(state.voucher)
 
         assertMoney("128000", state.total)
-
         assertFalse(state.checkingVoucher)
     }
 
@@ -852,9 +771,7 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test40_validateVoucherFailure() {
-
         prepareViewModel()
-
         repository.failValidation = true
 
         applyVoucher("WELCOME10")
@@ -869,9 +786,7 @@ class Sprint3CheckoutUnitTest {
         )
 
         assertNull(state.voucher)
-
         assertEquals(0, repository.applyCalls)
-
         assertFalse(state.checkingVoucher)
     }
 
@@ -879,9 +794,7 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test41_applyVoucherFailure() {
-
         prepareViewModel()
-
         repository.failApply = true
 
         applyVoucher("WELCOME10")
@@ -896,11 +809,9 @@ class Sprint3CheckoutUnitTest {
         )
 
         assertEquals(1, repository.validateCalls)
-
         assertEquals(1, repository.applyCalls)
 
         assertNull(state.voucher)
-
         assertMoney("128000", state.total)
     }
 
@@ -908,11 +819,9 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test42_preventDuplicateVoucherRequest() {
-
         prepareViewModel()
 
         viewModel.setVoucher("WELCOME10")
-
         viewModel.applyVoucher()
 
         assertTrue(
@@ -920,11 +829,9 @@ class Sprint3CheckoutUnitTest {
         )
 
         viewModel.applyVoucher()
-
         dispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(1, repository.validateCalls)
-
         assertEquals(1, repository.applyCalls)
 
         assertFalse(
@@ -947,9 +854,7 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test43_invalidShippingBlocksOrder() {
-
         prepareViewModel()
-
         viewModel.setPhone("12345")
 
         placeOrder()
@@ -960,7 +865,6 @@ class Sprint3CheckoutUnitTest {
         )
 
         assertTrue(repository.orders.isEmpty())
-
         assertNull(viewModel.state.value.order)
     }
 
@@ -968,9 +872,7 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test44_unappliedVoucherBlocksOrder() {
-
         prepareViewModel()
-
         viewModel.setVoucher("WELCOME10")
 
         placeOrder()
@@ -981,7 +883,6 @@ class Sprint3CheckoutUnitTest {
         )
 
         assertTrue(repository.orders.isEmpty())
-
         assertNull(viewModel.state.value.order)
     }
 
@@ -989,7 +890,6 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test45_orderSuccessWithoutVoucher() {
-
         prepareViewModel()
 
         viewModel.setRecipient(" Nguyễn Văn A ")
@@ -1010,7 +910,7 @@ class Sprint3CheckoutUnitTest {
 
         assertMoney(
             "128000",
-            state.order!!.total!!
+            state.order!!.totalAmount!!
         )
 
         assertEquals(1, repository.orders.size)
@@ -1046,11 +946,9 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test46_orderSuccessWithVoucher() {
-
         prepareViewModel()
 
         applyVoucher("WELCOME10")
-
         placeOrder()
 
         val state = viewModel.state.value
@@ -1059,7 +957,7 @@ class Sprint3CheckoutUnitTest {
 
         assertMoney(
             "115200",
-            state.order!!.total!!
+            state.order!!.totalAmount!!
         )
 
         assertEquals(1, repository.orders.size)
@@ -1076,9 +974,7 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test47_orderFailure() {
-
         prepareViewModel()
-
         repository.failOrder = true
 
         placeOrder()
@@ -1086,7 +982,6 @@ class Sprint3CheckoutUnitTest {
         val state = viewModel.state.value
 
         assertNull(state.order)
-
         assertNotNull(state.error)
 
         assertTrue(
@@ -1096,7 +991,6 @@ class Sprint3CheckoutUnitTest {
         )
 
         assertFalse(state.placingOrder)
-
         assertEquals(1, repository.orders.size)
     }
 
@@ -1104,9 +998,7 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test48_invalidOrderResponse() {
-
         prepareViewModel()
-
         repository.invalidOrder = true
 
         placeOrder()
@@ -1114,7 +1006,6 @@ class Sprint3CheckoutUnitTest {
         val state = viewModel.state.value
 
         assertNull(state.order)
-
         assertNotNull(state.error)
 
         assertTrue(
@@ -1130,7 +1021,6 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test49_preventDuplicateOrder() {
-
         prepareViewModel()
 
         viewModel.placeOrder()
@@ -1140,14 +1030,10 @@ class Sprint3CheckoutUnitTest {
         )
 
         viewModel.placeOrder()
-
         dispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(1, repository.orders.size)
-
-        assertNotNull(
-            viewModel.state.value.order
-        )
+        assertNotNull(viewModel.state.value.order)
 
         assertFalse(
             viewModel.state.value.placingOrder
@@ -1158,7 +1044,6 @@ class Sprint3CheckoutUnitTest {
 
     @Test
     fun test50_completedOrderCannotSubmitAgain() {
-
         prepareViewModel()
 
         placeOrder()
@@ -1193,8 +1078,7 @@ class Sprint3CheckoutUnitTest {
         var badQuote = false
         var invalidOrder = false
 
-        val orders =
-            mutableListOf<CreateOrderRequest>()
+        val orders = mutableListOf<CreateOrderRequest>()
 
         override suspend fun validateVoucher(
             code: String
@@ -1210,63 +1094,47 @@ class Sprint3CheckoutUnitTest {
                 )
             }
 
-            val response = when (
-                code.uppercase()
-            ) {
+            val response = when (code.uppercase()) {
 
                 "WELCOME10" -> {
-
                     if (subtotal >= BigDecimal("50000")) {
-
                         VoucherValidationResponse(
                             valid = true,
                             message = "Mã giảm giá hợp lệ."
                         )
-
                     } else {
-
                         VoucherValidationResponse(
                             valid = false,
-                            message =
-                                "Đơn hàng chưa đủ giá trị tối thiểu."
+                            message = "Đơn hàng chưa đủ giá trị tối thiểu."
                         )
                     }
                 }
 
                 "SAVE20000" -> {
-
                     if (subtotal >= BigDecimal("100000")) {
-
                         VoucherValidationResponse(
                             valid = true,
                             message = "Mã giảm giá hợp lệ."
                         )
-
                     } else {
-
                         VoucherValidationResponse(
                             valid = false,
-                            message =
-                                "Đơn hàng chưa đủ giá trị tối thiểu."
+                            message = "Đơn hàng chưa đủ giá trị tối thiểu."
                         )
                     }
                 }
 
                 "EXPIRED" -> {
-
                     VoucherValidationResponse(
                         valid = false,
-                        message =
-                            "Mã giảm giá đã hết hạn."
+                        message = "Mã giảm giá đã hết hạn."
                     )
                 }
 
                 else -> {
-
                     VoucherValidationResponse(
                         valid = false,
-                        message =
-                            "Mã giảm giá không tồn tại."
+                        message = "Mã giảm giá không tồn tại."
                     )
                 }
             }
@@ -1281,7 +1149,6 @@ class Sprint3CheckoutUnitTest {
             applyCalls++
 
             if (failApply) {
-
                 return Result.failure(
                     IllegalStateException(
                         "Không thể áp dụng mã giảm giá."
@@ -1294,18 +1161,10 @@ class Sprint3CheckoutUnitTest {
                 badQuote ->
                     subtotal + BigDecimal("1000")
 
-                code.equals(
-                    "WELCOME10",
-                    ignoreCase = true
-                ) ->
-                    subtotal.multiply(
-                        BigDecimal("0.10")
-                    )
+                code.equals("WELCOME10", ignoreCase = true) ->
+                    subtotal.multiply(BigDecimal("0.10"))
 
-                code.equals(
-                    "SAVE20000",
-                    ignoreCase = true
-                ) ->
+                code.equals("SAVE20000", ignoreCase = true) ->
                     BigDecimal("20000")
 
                 else ->
@@ -1333,7 +1192,6 @@ class Sprint3CheckoutUnitTest {
             orders.add(request)
 
             if (failOrder) {
-
                 return Result.failure(
                     IllegalStateException(
                         "Không thể tạo đơn hàng."
@@ -1341,14 +1199,10 @@ class Sprint3CheckoutUnitTest {
                 )
             }
 
-            val discount = when (
-                request.voucherCode
-            ) {
+            val discount = when (request.voucherCode) {
 
                 "WELCOME10" ->
-                    subtotal.multiply(
-                        BigDecimal("0.10")
-                    )
+                    subtotal.multiply(BigDecimal("0.10"))
 
                 "SAVE20000" ->
                     BigDecimal("20000")
@@ -1364,8 +1218,8 @@ class Sprint3CheckoutUnitTest {
                     } else {
                         1001L
                     },
-                    status = "PENDING",
-                    total = subtotal.subtract(discount)
+                    orderStatus = "PENDING",
+                    totalAmount = subtotal.subtract(discount)
                 )
             )
         }

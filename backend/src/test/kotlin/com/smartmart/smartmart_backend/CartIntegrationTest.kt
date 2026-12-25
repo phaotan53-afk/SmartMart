@@ -1,7 +1,7 @@
+
 package com.smartmart.smartmart_backend
 
 import com.smartmart.smartmart_backend.Dto.CartItemRequest
-import com.smartmart.smartmart_backend.Dto.UpdateCartItemRequest
 import com.smartmart.smartmart_backend.Service.CartService
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -22,25 +22,31 @@ class CartIntegrationTest @Autowired constructor(
 ) {
 
     companion object {
+        private fun requiredSetting(name: String): String {
+            return System.getenv(name)
+                ?: System.getProperty(name)
+                ?: throw IllegalStateException(
+                    "Missing required test configuration: $name"
+                )
+        }
+
         @JvmStatic
         @DynamicPropertySource
         fun configureDatasource(registry: DynamicPropertyRegistry) {
             registry.add("spring.datasource.url") {
-                System.getenv("DB_URL")
-                    ?: System.getProperty("DB_URL")
-                    ?: "jdbc:sqlserver://localhost:1433;databaseName=SmartMart;encrypt=true;trustServerCertificate=true"
+                requiredSetting("DB_URL")
             }
 
             registry.add("spring.datasource.username") {
-                System.getenv("DB_USERNAME")
-                    ?: System.getProperty("DB_USERNAME")
-                    ?: "sa"
+                requiredSetting("DB_USERNAME")
             }
 
             registry.add("spring.datasource.password") {
-                System.getenv("DB_PASSWORD")
-                    ?: System.getProperty("DB_PASSWORD")
-                    ?: "MatKhauCuaBan@123"
+                requiredSetting("DB_PASSWORD")
+            }
+
+            registry.add("spring.datasource.driver-class-name") {
+                "com.microsoft.sqlserver.jdbc.SQLServerDriver"
             }
 
             registry.add("spring.jpa.hibernate.ddl-auto") {
@@ -57,7 +63,8 @@ class CartIntegrationTest @Autowired constructor(
         )
 
         assertTrue(
-            databaseName == "SmartMart" || databaseName == "SmartMartMaster_20261105",
+            databaseName == "SmartMart"
+                || databaseName == "SmartMartMaster_20261105",
             "Không đúng database kiểm thử. Current: $databaseName"
         )
 

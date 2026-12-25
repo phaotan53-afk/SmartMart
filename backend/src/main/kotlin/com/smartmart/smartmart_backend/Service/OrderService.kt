@@ -130,10 +130,12 @@ class OrderService(
 
         // 8. Lưu OrderItems, trừ tồn kho và ghi nhận InventoryTransaction
         for ((index, orderItem) in orderItemsToSave.withIndex()) {
-            orderItem.order = savedOrder
-            orderItemRepository.save(orderItem)
+    orderItem.order = savedOrder
 
-            val (inventory, qtyChange) = inventoryUpdates[index]
+    val savedItem = orderItemRepository.save(orderItem)
+    savedOrder.items.add(savedItem)
+
+    val (inventory, qtyChange) = inventoryUpdates[index]
             inventory.quantityOnHand -= qtyChange
             inventory.updatedAt = LocalDateTime.now()
             inventoryRepository.save(inventory)
@@ -252,7 +254,7 @@ class OrderService(
                 "Trạng thái đơn hàng không hợp lệ"
             }
         }
-        val pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"))
+        val pageable = PageRequest.of(page, size)
         val pageResult = if (status.isNullOrBlank()) {
             orderRepository.findAllByOrderByCreatedAtDesc(pageable)
         } else {
@@ -295,7 +297,7 @@ class OrderService(
             customerId = order.customer.id!!,
             customerName = order.customer.fullName,
             customerEmail = order.customer.email,
-            customerPhone = order.customer.phone,
+            customerPhone = order.customer.phone ?: "Chưa cập nhật",
             items = order.items.map { item ->
                 OrderItemResponse(item.product.productId!!, item.product.productName, item.unitPrice, item.quantity,
                     item.unitPrice.multiply(BigDecimal.valueOf(item.quantity.toLong())))
