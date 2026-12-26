@@ -1,4 +1,3 @@
-
 package com.smartmart.smartmart_backend.Service
 
 import com.smartmart.smartmart_backend.Dto.CartItemRequest
@@ -81,9 +80,11 @@ class CartService(
                 )
             )
         }
+        cartItemRepository.flush()
 
         cart.updatedAt = LocalDateTime.now()
         cartRepository.save(cart)
+        cartRepository.flush()
 
         return buildCartResponse(cart.cartId!!)
     }
@@ -125,9 +126,11 @@ class CartService(
 
         item.quantity = request.quantity
         cartItemRepository.save(item)
+        cartItemRepository.flush()
 
         cart.updatedAt = LocalDateTime.now()
         cartRepository.save(cart)
+        cartRepository.flush()
 
         return buildCartResponse(cart.cartId!!)
     }
@@ -146,9 +149,11 @@ class CartService(
             cart.cartId!!,
             productId
         )
+        cartItemRepository.flush()
 
         cart.updatedAt = LocalDateTime.now()
         cartRepository.save(cart)
+        cartRepository.flush()
 
         return buildCartResponse(cart.cartId!!)
     }
@@ -157,7 +162,7 @@ class CartService(
         userRepository.findByEmail(email)
             ?.takeIf { it.isActive && it.role.equals("CUSTOMER", ignoreCase = true) }
             ?: throw IllegalArgumentException(
-                "Tài khoản không hợp lệ hoặc không có quyền sử dụng giỏ hàng"
+                "Tài khoản không hợp lệ hoặc đã không có quyền sử dụng giỏ hàng"
             )
 
     private fun getActiveCartProduct(productId: Long) =

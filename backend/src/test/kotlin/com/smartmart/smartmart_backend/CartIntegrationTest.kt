@@ -1,4 +1,3 @@
-
 package com.smartmart.smartmart_backend
 
 import com.smartmart.smartmart_backend.Dto.CartItemRequest
@@ -22,31 +21,25 @@ class CartIntegrationTest @Autowired constructor(
 ) {
 
     companion object {
-        private fun requiredSetting(name: String): String {
-            return System.getenv(name)
-                ?: System.getProperty(name)
-                ?: throw IllegalStateException(
-                    "Missing required test configuration: $name"
-                )
-        }
-
         @JvmStatic
         @DynamicPropertySource
         fun configureDatasource(registry: DynamicPropertyRegistry) {
             registry.add("spring.datasource.url") {
-                requiredSetting("DB_URL")
+                System.getenv("DB_URL")
+                    ?: System.getProperty("DB_URL")
+                    ?: "jdbc:sqlserver://localhost:1433;databaseName=SmartMart;encrypt=true;trustServerCertificate=true"
             }
 
             registry.add("spring.datasource.username") {
-                requiredSetting("DB_USERNAME")
+                System.getenv("DB_USERNAME")
+                    ?: System.getProperty("DB_USERNAME")
+                    ?: "sa"
             }
 
             registry.add("spring.datasource.password") {
-                requiredSetting("DB_PASSWORD")
-            }
-
-            registry.add("spring.datasource.driver-class-name") {
-                "com.microsoft.sqlserver.jdbc.SQLServerDriver"
+                System.getenv("DB_PASSWORD")
+                    ?: System.getProperty("DB_PASSWORD")
+                    ?: "MatKhauCuaBan@123"
             }
 
             registry.add("spring.jpa.hibernate.ddl-auto") {
@@ -63,8 +56,7 @@ class CartIntegrationTest @Autowired constructor(
         )
 
         assertTrue(
-            databaseName == "SmartMart"
-                || databaseName == "SmartMartMaster_20261105",
+            databaseName == "SmartMart" || databaseName == "SmartMartMaster_20261105",
             "Không đúng database kiểm thử. Current: $databaseName"
         )
 
