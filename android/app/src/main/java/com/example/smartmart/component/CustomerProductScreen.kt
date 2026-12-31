@@ -25,8 +25,10 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.example.smartmart.model.Category
 import com.example.smartmart.model.Product
+import com.example.smartmart.repository.CartRepository
 import com.example.smartmart.repository.CategoryRepository
 import com.example.smartmart.service.RetrofitClient
+import com.example.smartmart.service.cart.CartApiService
 import com.example.smartmart.service.category.CategoryApiService
 import com.example.smartmart.service.product.ProductApi
 import java.text.NumberFormat
@@ -87,6 +89,7 @@ fun CustomerProductScreen(
     var refreshKey by remember { mutableIntStateOf(0) }
     var selectedProductId by remember { mutableStateOf<Long?>(null) }
     var showCart by remember { mutableStateOf(false) }
+    var showChatbot by remember { mutableStateOf(false) }
 
     var categories by remember {
         mutableStateOf<List<Category>>(emptyList())
@@ -192,6 +195,54 @@ fun CustomerProductScreen(
         return
     }
 
+    // Mở màn hình chatbot
+    if (showChatbot) {
+        val chatViewModel = androidx.lifecycle.viewmodel.compose.viewModel<com.example.smartmart.feature.chatbot.ui.ChatViewModel>(
+            factory = object : androidx.lifecycle.ViewModelProvider.Factory {
+                override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
+                    val api = RetrofitClient.createRagClient().create(com.example.smartmart.feature.chatbot.data.ChatApiService::class.java)
+                    val repository = com.example.smartmart.feature.chatbot.data.ChatRepository(api)
+                    @Suppress("UNCHECKED_CAST")
+                    return com.example.smartmart.feature.chatbot.ui.ChatViewModel(repository) as T
+                }
+            }
+        )
+        val cartRepository = remember {
+            CartRepository(
+                RetrofitClient.create(context).create(CartApiService::class.java)
+            )
+        }
+        com.example.smartmart.feature.chatbot.ui.ChatScreen(
+            viewModel = chatViewModel,
+            onBackClick = { showChatbot = false },
+            onAddToCart = { productId ->
+                if (!isLoggedIn) {
+                    promptLogin()
+                } else {
+                    coroutineScope.launch {
+                        snackbarHostState.showSnackbar(
+                            message = "Đang thêm vào giỏ...",
+                            duration = SnackbarDuration.Short
+                        )
+                        cartRepository.addItem(productId = productId, quantity = 1)
+                            .onSuccess {
+                                snackbarHostState.showSnackbar(
+                                    message = "Đã thêm 1 sản phẩm vào giỏ hàng.",
+                                    duration = SnackbarDuration.Short
+                                )
+                            }.onFailure { error ->
+                                snackbarHostState.showSnackbar(
+                                    message = error.message ?: "Không thể thêm sản phẩm vào giỏ hàng.",
+                                    duration = SnackbarDuration.Short
+                                )
+                            }
+                    }
+                }
+            }
+        )
+        return
+    }
+
     Scaffold(
         containerColor = ScreenBackground,
 
@@ -248,26 +299,40 @@ fun CustomerProductScreen(
                         )
                         Text(
                             text = "Mua sắm tiện lợi mỗi ngày",
-                            fontSize = 12.sp,
+                            fontSize = 13.sp,
                             color = TextGray
                         )
                     }
-
-                    Surface(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clickable(onClick = onAccountClick),
-                        shape = RoundedCornerShape(14.dp),
-                        color = Color(0xFFE8F5E9)
+                    
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text("♙", fontSize = 25.sp, color = DarkGreen)
+                        // Nút mở Chatbot RAG
+                        SmallFloatingActionButton(
+                            onClick = { showChatbot = true },
+                            containerColor = SmartGreen,
+                            contentColor = Color.White
+                        ) {
+                            Text("✨ AI", fontWeight = FontWeight.Bold, modifier = Modifier.padding(8.dp))
+                        }
+    
+                        Surface(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clickable(onClick = onAccountClick),
+                            shape = RoundedCornerShape(14.dp),
+                            color = Color(0xFFE8F5E9)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text("♙", fontSize = 25.sp, color = DarkGreen)
+                            }
                         }
                     }
                 }
             }
 
-            item {
+        item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
