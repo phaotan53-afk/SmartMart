@@ -105,3 +105,50 @@ WHERE ProductID = @TestId AND SKU = 'TEST-INACTIVE' AND IsActive = 0
 Kết quả nằm trong `backend/build/reports/tests/test/`, `android/app/build/reports/tests/testDebugUnitTest/`
 và `android/app/build/reports/androidTests/connected/`. Nếu tìm kiếm không trả dữ liệu, kiểm tra cổng máy chủ,
 trạng thái sản phẩm và cả hai đợt seed trước khi chạy lại.
+
+## Trợ lý AI trên máy ảo
+
+Từ thư mục gốc, dùng Python 3.12 và một thư mục riêng cho môi trường ảo, mô hình và chỉ mục.
+Dịch vụ đọc danh mục SQL Server khi chạy `ingest.py`. Dùng tài khoản chỉ cần quyền đọc
+`Products` và `Categories` trên cơ sở dữ liệu phát triển.
+
+```powershell
+$runtime = Join-Path $HOME 'SmartMart-runtime'
+$env:CHROMA_PATH = Join-Path $runtime 'chroma_db'
+$env:HF_HOME = Join-Path $runtime 'models'
+py -3.12 -m venv "$runtime\venv"
+$python = "$runtime\venv\Scripts\python.exe"
+Set-Location rag-service
+& $python -m pip install -r requirements.txt
+& $python -m unittest discover -v
+```
+
+Trình kiểm thử dùng dữ liệu giả lập và không cần khóa. Trong cùng cửa sổ PowerShell, nạp chỉ mục
+từ SQL Server rồi khởi động FastAPI. Lần nạp đầu tiên cần mạng để tải mô hình đa ngôn ngữ.
+Nếu đã cấu hình `DB_USERNAME` và `DB_PASSWORD` cho backend, có thể dùng lại hai biến này.
+
+```powershell
+$env:DB_SERVER = 'localhost,1433'
+$env:DB_NAME = 'SmartMart'
+if (!$env:DB_USERNAME) { $env:DB_USERNAME = Read-Host 'Tên đăng nhập SQL' }
+if (!$env:DB_PASSWORD) { $env:DB_PASSWORD = Read-Host 'Mật khẩu SQL' -MaskInput }
+& $python ingest.py
+if ($LASTEXITCODE -ne 0) { throw 'Kiểm tra kết nối SQL và mô hình trước khi mở dịch vụ.' }
+if (!$env:GEMINI_API_KEY) { $env:GEMINI_API_KEY = Read-Host 'Khóa Gemini' -MaskInput }
+& $python -m uvicorn main:app --host 127.0.0.1 --port 8001
+```
+
+Sau khi thay đổi giá, danh mục hoặc trạng thái kinh doanh, dừng FastAPI và chạy lại bước nạp.
+Mỗi lần nạp thành công sẽ loại khỏi chỉ mục những sản phẩm không còn bán.
+Chỉ dùng một thư mục `CHROMA_PATH` cho mỗi cơ sở dữ liệu. Đặt `GEMINI_MODEL` nếu cần chọn
+một mô hình khác được cấp quyền. Giữ khóa trong môi trường của tiến trình Python.
+
+Mở **Khách hàng → Trợ lý AI**, hỏi giá sữa tươi 1 lít và đối chiếu với `TEST002` trong danh mục.
+Kiểm tra phản hồi của `POST /api/rag/chat` có câu trả lời và danh sách nguồn.
+`GET /` chỉ cho biết dịch vụ đã khởi động. Câu hỏi và thông tin sản phẩm truy xuất được sẽ gửi
+đến Gemini. Tránh nhập thông tin cá nhân. Nếu khách chưa đăng nhập, nút **Thêm vào giỏ**
+đưa khách tới màn hình đăng nhập. Khách bấm lại sau khi quay về hội thoại để xác nhận thêm hàng.
+
+Khi kiểm thử với backend chạy trên cổng riêng, truyền cùng tùy chọn Gradle cho cả ứng dụng và
+bộ kiểm thử, ví dụ `.\gradlew.bat -PsmartmartPort=18080 connectedDebugAndroidTest` tại `android/`.
+Bỏ tùy chọn này để dùng cổng 8080 mặc định.

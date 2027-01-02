@@ -10,6 +10,7 @@ package com.example.smartmart.navigation
 internal enum class SmartMartDestination {
     ROLE_SELECTION,
     CUSTOMER,
+    CHAT,
     WAREHOUSE,
     LOGIN,
     REGISTER,

@@ -17,6 +17,10 @@ android {
         versionCode = 1
         versionName = "1.0"
 
+        val apiPort = providers.gradleProperty("smartmartPort").orElse("8080").get().toInt()
+        require(apiPort in 1..65535)
+        buildConfigField("String", "BASE_URL", "\"http://10.0.2.2:$apiPort/\"")
+
         testInstrumentationRunner =
             "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -36,6 +40,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

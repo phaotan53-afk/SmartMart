@@ -25,6 +25,7 @@ interface ProductRepositoryNhan : JpaRepository<ProductNhan, Long> {
           AND (:maDanhMuc IS NULL OR p.maDanhMuc = :maDanhMuc)
           AND (:giaMin IS NULL OR p.giaBan >= :giaMin)
           AND (:giaMax IS NULL OR p.giaBan <= :giaMax)
+        ORDER BY p.maSanPham
         """
     )
     fun timKiemVaLoc(

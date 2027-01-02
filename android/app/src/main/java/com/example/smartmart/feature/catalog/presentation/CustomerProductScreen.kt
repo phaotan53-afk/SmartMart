@@ -1,6 +1,6 @@
 package com.example.smartmart.feature.catalog.presentation
 
-import android.util.Log
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -39,10 +38,10 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -54,18 +53,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.example.smartmart.core.designsystem.component.CustomerBottomBar
+import com.example.smartmart.core.designsystem.component.SmartMartBackButton
 import com.example.smartmart.feature.catalog.domain.CatalogGateway
 import com.example.smartmart.feature.catalog.domain.Category
 import com.example.smartmart.feature.catalog.domain.CategoryGateway
 import com.example.smartmart.feature.catalog.domain.Product
 import java.text.NumberFormat
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 private val SmartGreen = Color(0xFF16A34A)
@@ -94,6 +96,7 @@ fun CustomerProductScreen(
     onAccountClick: () -> Unit,
     isLoggedIn: Boolean,
     onLoginRequired: () -> Unit,
+    onChatClick: () -> Unit,
     onOrdersClick: () -> Unit = {}
 ) {
     val snackbarHostState = remember {
@@ -157,12 +160,12 @@ fun CustomerProductScreen(
             result.onSuccess {
                 categories = it
             }.onFailure {
-                categoryError = it.message ?: "Không thể tải danh mục"
-                Log.e("SmartMartCategory", "Lỗi tải danh mục", it)
+                categoryError = "Không thể tải danh mục"
             }
-        } catch (e: Exception) {
-            categoryError = e.message ?: "Không thể tải danh mục"
-            Log.e("SmartMartCategory", "Lỗi tải danh mục", e)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            categoryError = "Không thể tải danh mục"
         } finally {
             isLoadingCategories = false
         }
@@ -189,15 +192,20 @@ fun CustomerProductScreen(
             totalPages = result.totalPages
             totalElements = result.totalElements
             currentPage = result.currentPage
-        } catch (e: Exception) {
-            Log.e("SmartMartProduct", "Lỗi tải danh sách sản phẩm", e)
-            errorMessage = e.message ?: "Không thể kết nối đến máy chủ"
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            errorMessage = "Không thể kết nối đến máy chủ"
             products = emptyList()
             totalPages = 0
             totalElements = 0L
         } finally {
             isLoading = false
         }
+    }
+
+    BackHandler(enabled = showCart || selectedProductId != null) {
+        if (showCart) showCart = false else selectedProductId = null
     }
 
     if (showCart) {
@@ -230,6 +238,20 @@ fun CustomerProductScreen(
 
     Scaffold(
         containerColor = ScreenBackground,
+        topBar = {
+            TopAppBar(
+                title = { Text("SMARTMART", color = DarkGreen, fontWeight = FontWeight.Bold) },
+                actions = {
+                    TextButton(onClick = onChatClick, modifier = Modifier.testTag("openChatbot")) {
+                        Text("Trợ lý AI", color = DarkGreen, fontWeight = FontWeight.Bold)
+                    }
+                    TextButton(onClick = onAccountClick) { Text("Tài khoản") }
+                },
+                navigationIcon = {
+                    SmartMartBackButton(onClick = onBackClick)
+                }
+            )
+        },
 
         snackbarHost = {
             SnackbarHost(hostState = snackbarHostState)
@@ -269,40 +291,6 @@ fun CustomerProductScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column {
-                        Text(
-                            text = "SMARTMART",
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = SmartGreen
-                        )
-                        Text(
-                            text = "Mua sắm tiện lợi mỗi ngày",
-                            fontSize = 12.sp,
-                            color = TextGray
-                        )
-                    }
-
-                    Surface(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clickable(onClick = onAccountClick),
-                        shape = RoundedCornerShape(14.dp),
-                        color = Color(0xFFE8F5E9)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text("\u2659", fontSize = 25.sp, color = DarkGreen)
-                        }
-                    }
-                }
-            }
-
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),

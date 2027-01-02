@@ -31,6 +31,7 @@ import com.example.smartmart.feature.auth.presentation.LoginScreen
 import com.example.smartmart.feature.auth.presentation.RegisterScreen
 import com.example.smartmart.feature.cart.presentation.CustomerCartScreen
 import com.example.smartmart.feature.catalog.presentation.CustomerProductScreen
+import com.example.smartmart.feature.chatbot.presentation.ChatScreen
 import com.example.smartmart.feature.checkout.presentation.CheckoutScreen
 import com.example.smartmart.feature.order.presentation.CustomerOrderDetailScreen
 import com.example.smartmart.feature.order.presentation.CustomerOrderHistoryScreen
@@ -105,10 +106,13 @@ internal fun SmartMartNavHost(container: AppContainer) {
             try {
                 when (val result = profileViewModel.validateSession()) {
                     is SessionValidationResult.Valid -> {
-                        currentScreen = SmartMartDestination.CUSTOMER
+                        if (currentScreen == SmartMartDestination.ROLE_SELECTION) {
+                            currentScreen = SmartMartDestination.CUSTOMER
+                        }
                     }
 
                     is SessionValidationResult.Unauthorized -> {
+                        container.chatViewModel.resetSession()
                         tokenManager.clearToken()
                         currentScreen = SmartMartDestination.LOGIN
                     }
@@ -168,6 +172,8 @@ internal fun SmartMartNavHost(container: AppContainer) {
 
     LaunchedEffect(logoutState) {
         if (logoutState is UiState.Success) {
+            container.chatViewModel.resetSession()
+            postLoginTarget = SmartMartDestination.CUSTOMER
             authViewModel.resetLogoutState()
             authViewModel.resetLoginState()
             authViewModel.resetRegisterState()
@@ -192,15 +198,17 @@ internal fun SmartMartNavHost(container: AppContainer) {
                 }
 
                 SmartMartDestination.LOGIN -> {
-                    if (postLoginTarget == SmartMartDestination.ADMIN_ORDERS) {
-                        postLoginTarget = SmartMartDestination.CUSTOMER
-                        SmartMartDestination.ROLE_SELECTION
-                    } else {
-                        SmartMartDestination.CUSTOMER
+                    val target = postLoginTarget
+                    postLoginTarget = SmartMartDestination.CUSTOMER
+                    when (target) {
+                        SmartMartDestination.ADMIN_ORDERS -> SmartMartDestination.ROLE_SELECTION
+                        SmartMartDestination.CHAT -> SmartMartDestination.CHAT
+                        else -> SmartMartDestination.CUSTOMER
                     }
                 }
                 SmartMartDestination.ADDRESS_BOOK -> SmartMartDestination.PROFILE
 
+                SmartMartDestination.CHAT,
                 SmartMartDestination.PROFILE,
                 SmartMartDestination.CUSTOMER_ORDERS -> SmartMartDestination.CUSTOMER
 
@@ -253,6 +261,7 @@ internal fun SmartMartNavHost(container: AppContainer) {
             CustomerProductScreen(
                 catalog = container.catalog,
                 categoriesSource = container.categories,
+                onChatClick = { currentScreen = SmartMartDestination.CHAT },
                 addItem = { id, quantity -> container.cart.addItem(id, quantity).map { Unit } },
                 cartContent = { close, openProfile ->
                     val checkout = container.checkoutViewModel
@@ -303,6 +312,23 @@ internal fun SmartMartNavHost(container: AppContainer) {
                     } else {
                         customerOrderViewModel.loadOrderHistory(page = 0)
                         currentScreen = SmartMartDestination.CUSTOMER_ORDERS
+                    }
+                }
+            )
+        }
+
+        SmartMartDestination.CHAT -> {
+            ChatScreen(
+                viewModel = container.chatViewModel,
+                onBackClick = { currentScreen = SmartMartDestination.CUSTOMER },
+                onAddToCart = { id ->
+                    if (token.isNullOrBlank()) {
+                        authViewModel.resetLoginState()
+                        authViewModel.resetRegisterState()
+                        postLoginTarget = SmartMartDestination.CHAT
+                        currentScreen = SmartMartDestination.LOGIN
+                    } else {
+                        container.chatViewModel.addToCart(id)
                     }
                 }
             )

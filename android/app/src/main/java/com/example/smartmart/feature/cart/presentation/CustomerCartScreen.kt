@@ -151,8 +151,8 @@ fun CustomerCartScreen(
             return
         }
 
+        isUpdating = true
         scope.launch {
-            isUpdating = true
             notice = null
 
             repository.updateItem(
@@ -178,8 +178,8 @@ fun CustomerCartScreen(
     fun removeItem(item: CartItemResponse) {
         if (isUpdating) return
 
+        isUpdating = true
         scope.launch {
-            isUpdating = true
             notice = null
 
             repository.removeItem(item.productId)
@@ -473,7 +473,8 @@ fun CustomerCartScreen(
 
                                 enabled = !isUpdating &&
                                     !checkoutBusy &&
-                                    cartItems.isNotEmpty(),
+                                    cartItems.isNotEmpty() &&
+                                    cartItems.all { it.quantity in 1..it.quantityOnHand && it.stockStatus == "IN_STOCK" },
 
                                 modifier = Modifier
                                     .fillMaxWidth()

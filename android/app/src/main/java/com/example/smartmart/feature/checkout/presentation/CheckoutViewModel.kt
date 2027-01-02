@@ -11,6 +11,8 @@ import com.example.smartmart.feature.checkout.domain.CreateOrderRequest
 import com.example.smartmart.feature.checkout.domain.CreateOrderResponse
 import com.example.smartmart.feature.checkout.domain.VoucherQuoteResponse
 import java.math.BigDecimal
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -73,9 +75,12 @@ class CheckoutViewModel(
     private val _state = MutableStateFlow(CheckoutUiState())
     val state = _state.asStateFlow()
 
+    private var addressLoad: Job? = null
+
     fun start(cart: CartResponse) {
         if (_state.value.busy) return
 
+        addressLoad?.cancel()
         _state.value = CheckoutUiState(
             cart = cart,
             loadingAddresses = addressRepository != null
@@ -86,8 +91,10 @@ class CheckoutViewModel(
     private fun loadAddresses() {
         val gateway = addressRepository ?: return
 
-        viewModelScope.launch {
-            gateway.getAddresses().fold(
+        addressLoad = viewModelScope.launch {
+            val result = gateway.getAddresses()
+            ensureActive()
+            result.fold(
                 onSuccess = { addresses ->
                     val current = _state.value
                     val selected = addresses.firstOrNull {

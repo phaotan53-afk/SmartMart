@@ -12,7 +12,10 @@ flowchart LR
   UI --> Domain["Mô hình và gateway"]
   Data --> Domain
   Data --> Core["core.network và core.local"]
-  Data -->|HTTP| API["Controller"]
+  Data -->|HTTP 8080| API["Controller"]
+  Data -->|HTTP 8001| RAG["FastAPI"]
+  RAG --> Index["ChromaDB"]
+  RAG --> Gemini["Gemini"]
   API --> Service["Service"]
   Service --> JPA["Repository JPA"]
   JPA --> SQL[("SQL Server")]
@@ -38,6 +41,9 @@ Trong từng tính năng, `domain` mô tả dữ liệu và giao diện truy c�
 `presentation` quản lý giao diện và trạng thái. Màn hình có thể nhận gateway trực tiếp hoặc qua ViewModel.
 
 - `auth` và `profile` xử lý tài khoản, phiên đăng nhập và hồ sơ.
+- `chatbot` dùng Retrofit riêng, không gắn JWT. FastAPI truy xuất nguồn từ ChromaDB và gửi
+  ngữ cảnh kèm câu hỏi đến Gemini. Chỉ ứng dụng Android gọi API giỏ hàng sau khi khách chọn sản phẩm.
+  Khi đăng xuất, ứng dụng hủy các yêu cầu đang chạy và xóa hội thoại trong bộ nhớ.
 - `catalog` dùng chung sản phẩm, danh mục và bộ lọc. `warehouse` dùng lại dữ liệu sản phẩm của `catalog`.
 - `cart` chuyển giỏ hiện tại cho `checkout`. Thanh toán lấy địa chỉ từ `address` qua `AddressGateway`.
 - `order` hiển thị lịch sử, chi tiết và tiến trình. `admin/order` quản lý danh sách và thao tác trên đơn.

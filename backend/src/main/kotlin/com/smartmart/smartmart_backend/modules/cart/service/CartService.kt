@@ -58,7 +58,7 @@ class CartService(
                 request.productId
             )
 
-        val newQuantity = (existingItem?.quantity ?: 0) + request.quantity
+        val newQuantity = (existingItem?.quantity ?: 0).toLong() + request.quantity
 
         require(product.quantityOnHand > 0) {
             "Sản phẩm đã hết hàng"
@@ -68,7 +68,7 @@ class CartService(
         }
 
         if (existingItem != null) {
-            existingItem.quantity = newQuantity
+            existingItem.quantity = newQuantity.toInt()
             cartItemRepository.save(existingItem)
         } else {
             val productEntity = productRepository
@@ -81,7 +81,7 @@ class CartService(
                 CartItem(
                     cart = cart,
                     product = productEntity,
-                    quantity = newQuantity
+                    quantity = newQuantity.toInt()
                 )
             )
         }
@@ -171,26 +171,29 @@ class CartService(
             val productId = item.product.productId
                 ?: throw IllegalStateException("ProductID không hợp lệ")
 
-            val product = getActiveCartProduct(productId)
+            // Giữ dòng đã ngừng bán để khách có thể xóa khỏi giỏ.
+            val product = productRepository.findCartProductById(productId)
+            val price = product?.price ?: item.product.price
+            val available = product?.quantityOnHand ?: 0
 
-            val lineTotal = product.price.multiply(
+            val lineTotal = price.multiply(
                 BigDecimal.valueOf(item.quantity.toLong())
             )
 
             val stockStatus = when {
-                product.quantityOnHand <= 0 -> "OUT_OF_STOCK"
-                product.quantityOnHand < item.quantity -> "LOW_STOCK"
+                available <= 0 -> "OUT_OF_STOCK"
+                available < item.quantity -> "LOW_STOCK"
                 else -> "IN_STOCK"
             }
 
             CartItemResponse(
-                productId = product.productId,
-                productName = product.productName,
-                price = product.price,
-                unit = product.unit,
-                imageUrl = product.imageUrl,
+                productId = productId,
+                productName = product?.productName ?: item.product.productName,
+                price = price,
+                unit = product?.unit ?: item.product.unit,
+                imageUrl = product?.imageUrl,
                 quantity = item.quantity,
-                quantityOnHand = product.quantityOnHand,
+                quantityOnHand = available,
                 lineTotal = lineTotal,
                 stockStatus = stockStatus
             )

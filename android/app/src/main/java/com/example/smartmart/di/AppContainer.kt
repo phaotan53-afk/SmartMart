@@ -23,6 +23,9 @@ import com.example.smartmart.feature.catalog.data.CategoryRepository
 import com.example.smartmart.feature.catalog.data.ProductApiService
 import com.example.smartmart.feature.catalog.domain.CatalogGateway
 import com.example.smartmart.feature.catalog.domain.CategoryGateway
+import com.example.smartmart.feature.chatbot.data.ChatApiService
+import com.example.smartmart.feature.chatbot.data.ChatRepository
+import com.example.smartmart.feature.chatbot.presentation.ChatViewModel
 import com.example.smartmart.feature.checkout.data.CheckoutApiService
 import com.example.smartmart.feature.checkout.data.CheckoutRepository
 import com.example.smartmart.feature.checkout.presentation.CheckoutViewModel
@@ -56,6 +59,10 @@ internal class AppContainer(activity: ComponentActivity) {
         }
         initializer { ProfileViewModel(UserRepository(retrofit.create(UserApiService::class.java))) }
         initializer { AddressViewModel(addresses) }
+        initializer {
+            val service = RetrofitClient.createRagClient().create(ChatApiService::class.java)
+            ChatViewModel(ChatRepository(service)) { id -> cart.addItem(id, 1).map { Unit } }
+        }
         initializer { CustomerOrderViewModel(OrderRepository(retrofit.create(OrderApiService::class.java))) }
         initializer { AdminOrderViewModel(AdminOrderRepository(retrofit.create(AdminOrderApiService::class.java))) }
         initializer {
@@ -72,5 +79,6 @@ internal class AppContainer(activity: ComponentActivity) {
     val customerOrderViewModel = provider[CustomerOrderViewModel::class.java]
     val adminOrderViewModel = provider[AdminOrderViewModel::class.java]
     val addressViewModel = provider[AddressViewModel::class.java]
+    val chatViewModel by lazy { provider[ChatViewModel::class.java] }
     val checkoutViewModel by lazy { provider[CheckoutViewModel::class.java] }
 }

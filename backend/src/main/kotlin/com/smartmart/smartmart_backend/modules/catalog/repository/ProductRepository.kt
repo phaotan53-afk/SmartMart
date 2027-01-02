@@ -41,6 +41,7 @@ interface ProductRepository : JpaRepository<Product, Long> {
           AND (:maDanhMuc IS NULL OR p.categoryId = :maDanhMuc)
           AND (:giaMin IS NULL OR p.price >= :giaMin)
           AND (:giaMax IS NULL OR p.price <= :giaMax)
+        ORDER BY p.productId
         """
     )
     fun searchAndFilter(

@@ -1,5 +1,6 @@
 package com.example.smartmart.feature.catalog.data
 
+import com.example.smartmart.BuildConfig
 import com.example.smartmart.feature.catalog.domain.CatalogGateway
 import com.example.smartmart.feature.catalog.domain.Product
 import com.example.smartmart.feature.catalog.domain.ProductPage
@@ -28,7 +29,7 @@ class ProductApiService(
     }
 ) : CatalogGateway {
     private companion object {
-        const val PRODUCTS_URL = "http://10.0.2.2:8080/api/products"
+        const val PRODUCTS_URL = BuildConfig.BASE_URL + "api/products"
         const val TIMEOUT_MS = 10_000
     }
 

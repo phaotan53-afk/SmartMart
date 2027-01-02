@@ -1,10 +1,12 @@
 package com.example.smartmart.feature.cart.data
 
+import com.example.smartmart.core.network.ApiErrorHandler
 import com.example.smartmart.core.network.ApiResponse
 import com.example.smartmart.feature.cart.domain.CartGateway
 import com.example.smartmart.feature.cart.domain.CartItemRequest
 import com.example.smartmart.feature.cart.domain.CartResponse
 import com.example.smartmart.feature.cart.domain.UpdateCartItemRequest
+import kotlinx.coroutines.CancellationException
 import retrofit2.Response
 
 /**
@@ -100,7 +102,10 @@ class CartRepository(private val api: CartApiService) : CartGateway {
                     Result.success(data)
                 }
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (exception: Exception) {
-            Result.failure(exception)
+            val message = ApiErrorHandler.getMessage(exception, "Không thể cập nhật giỏ hàng.")
+            Result.failure(IllegalStateException(message, exception))
         }
 }

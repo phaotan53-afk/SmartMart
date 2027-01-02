@@ -1,7 +1,9 @@
 package com.smartmart.smartmart_backend.modules.inventory.repository
 
 import com.smartmart.smartmart_backend.modules.inventory.entity.Inventory
+import jakarta.persistence.LockModeType
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Lock
 import org.springframework.stereotype.Repository
 
 /**
@@ -11,5 +13,6 @@ import org.springframework.stereotype.Repository
  */
 @Repository
 interface InventoryRepository : JpaRepository<Inventory, Long> {
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     fun findByProductProductId(productId: Long): Inventory?
 }

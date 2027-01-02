@@ -1,6 +1,9 @@
 package com.example.smartmart.e2e
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -48,6 +51,17 @@ class SmartMartSmokeTest {
         catalog.show("Mã: TEST002")
         composeRule.onNodeWithText("Sữa tươi 1 lít").assertIsDisplayed()
         composeRule.onNodeWithText("Mã: TEST001").assertDoesNotExist()
+    }
+
+    @Test
+    fun guestCanOpenChatAndReturnWithoutSubmittingBlankText() {
+        CustomerCatalog(composeRule).open()
+        composeRule.onNodeWithTag("openChatbot").performClick()
+        composeRule.onNodeWithText("Trợ lý SmartMart").assertIsDisplayed()
+        composeRule.onNodeWithTag("chatQuestion").performTextInput("  ")
+        composeRule.onNodeWithText("Gửi").assertIsNotEnabled()
+        composeRule.onNodeWithText("←").performClick()
+        composeRule.onNodeWithText("Tìm").assertIsDisplayed()
     }
 
     @Test

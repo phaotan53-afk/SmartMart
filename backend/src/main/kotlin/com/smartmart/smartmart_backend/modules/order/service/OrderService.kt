@@ -94,7 +94,9 @@ class OrderService(
             customerNote = request.note
         )
 
-        for (cartItem in cartItems) {
+        // Đặt và hủy đơn khóa các dòng tồn kho theo cùng thứ tự.
+        for (cartItem in cartItems.sortedBy { it.product.productId }) {
+            require(cartItem.quantity > 0) { "Số lượng sản phẩm không hợp lệ" }
             val product = cartItem.product
             if (!product.isActive) {
                 throw IllegalArgumentException("Sản phẩm '${product.productName}' đã ngừng kinh doanh")
@@ -393,7 +395,7 @@ class OrderService(
         val order =
             orderRepository.findByOrderIdForUpdate(orderId) ?: throw ResourceNotFoundException("Đơn hàng không tồn tại")
         require(order.orderStatus == "PENDING") { "Chỉ đơn hàng PENDING mới được hủy và hoàn kho" }
-        order.items.forEach { item ->
+        order.items.sortedBy { it.product.productId }.forEach { item ->
             val inventory = inventoryRepository.findByProductProductId(item.product.productId!!)
                 ?: throw IllegalArgumentException("Không tìm thấy tồn kho cho sản phẩm ${item.product.productId}")
             inventory.quantityOnHand += item.quantity

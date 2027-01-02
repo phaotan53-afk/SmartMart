@@ -93,7 +93,6 @@ class CartServiceTest {
     }
 
     private fun mockCartProduct(quantityOnHand: Int = 20) {
-        `when`(sampleProjection.productId).thenReturn(100L)
         `when`(sampleProjection.productName).thenReturn("Banh quy bo")
         `when`(sampleProjection.price).thenReturn(BigDecimal("12500.00"))
         `when`(sampleProjection.unit).thenReturn("Hop")

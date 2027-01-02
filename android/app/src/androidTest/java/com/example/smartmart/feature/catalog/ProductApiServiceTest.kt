@@ -1,6 +1,7 @@
 package com.example.smartmart.feature.catalog
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.example.smartmart.BuildConfig
 import com.example.smartmart.feature.catalog.data.ProductApiService
 import com.example.smartmart.feature.catalog.data.ProductRepository
 import java.io.IOException
@@ -40,7 +41,7 @@ class ProductApiServiceTest {
     @Test
     fun fullListReadsAllFieldsAndBypassesProxy() = runBlocking {
         val item = service("[$product]").getProducts().single()
-        assertEquals("http://10.0.2.2:8080/api/products", lastRequest.url.toString())
+        assertEquals(BuildConfig.BASE_URL + "api/products", lastRequest.url.toString())
         assertSame(Proxy.NO_PROXY, selectedProxy)
         assertEquals("GET", lastRequest.requestMethod)
         assertEquals(10_000, lastRequest.connectTimeout)
@@ -60,7 +61,7 @@ class ProductApiServiceTest {
     @Test
     fun compactListUsesDefaultProxyAndSixFields() = runBlocking {
         val item = ProductRepository(service("[$product]")).getProducts().single()
-        assertEquals("http://10.0.2.2:8080/api/products", lastRequest.url.toString())
+        assertEquals(BuildConfig.BASE_URL + "api/products", lastRequest.url.toString())
         assertNull(selectedProxy)
         assertEquals(10_000, lastRequest.connectTimeout)
         assertEquals(10_000, lastRequest.readTimeout)

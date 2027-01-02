@@ -38,6 +38,9 @@ Khởi động máy ảo, chọn cấu hình `app` và nhấn **Run** trong Andr
 tại `android/`. Ứng dụng kết nối máy chủ trên máy phát triển qua `http://10.0.2.2:8080/`.
 Tệp APK nằm tại `android/app/build/outputs/apk/debug/app-debug.apk`.
 
+Để hỏi giá hoặc tìm sản phẩm bằng **Trợ lý AI**, xem [hướng dẫn chạy dịch vụ RAG](docs/guides/README.md#trợ-lý-ai-trên-máy-ảo).
+Dịch vụ Python dùng ChromaDB và Gemini qua cổng 8001. Các màn hình mua hàng vẫn dùng Spring Boot.
+
 ## Thử một đơn hàng
 
 Chọn **Khách hàng**, đăng ký tài khoản thử và lưu một địa chỉ nhận hàng. Tìm `TEST002`, thêm hai hộp sữa vào giỏ
